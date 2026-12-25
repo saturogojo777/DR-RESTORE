@@ -1,7 +1,7 @@
 # Emulator probe run
 
-- run: https://github.com/saturogojo777/DR-RESTORE/actions/runs/51747466043
-- commit: `5f953e32e95d66e07514dfb0b2ef8aff0e80f68e`
+- run: https://github.com/saturogojo777/DR-RESTORE/actions/runs/51757112730
+- commit: `c7f99f476e28ddb9a225f6350a99330e5cecbab1`
 
 ## Probe report (pulled from the app)
 ```
@@ -14,8 +14,8 @@
 ```
 == environment ==
 ANDROID_HOME=/usr/local/lib/android/sdk ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
-crw-rw---- 1 root kvm 10, 232 Dec 25 07:27 /dev/kvm
-crw-rw-rw- 1 root kvm 10, 232 Dec 25 07:28 /dev/kvm
+crw-rw---- 1 root kvm 10, 232 Dec 25 08:46 /dev/kvm
+crw-rw-rw- 1 root kvm 10, 232 Dec 25 08:46 /dev/kvm
 SDK=/usr/local/lib/android/sdk
 SDKMGR=/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager
 == installing system image ==
@@ -24,4 +24,21 @@ Loading package information...                                                  
 == creating avd ==
 Loading local repository...                                                     [=========                              ] 25% Loading local repository...       Auto-selecting single ABI x86_64
 == starting emulator ==
+/usr/local/lib/android/sdk/emulator/qemu/linux-x86_64/qemu-system-x86_64: error while loading shared libraries: libpulse.so.0: cannot open shared object file: No such file or directory
+accel:
+0
+KVM (version 12) is installed and usable.
+accel
+NO QEMU PROCESS
+INFO         | Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+INFO         | Graphics backend: gfxstream
+ERROR        | Unknown AVD name [probe34], use -list-avds to see valid list.
+ERROR        | HOME is defined but there is no file probe34.ini in $HOME/.android/avd
+ERROR        | (Note: Directories are searched in the order $ANDROID_AVD_HOME, $ANDROID_SDK_HOME/avd and $HOME/.android/avd)
+ADB NEVER SAW A DEVICE
+INFO         | Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
+INFO         | Graphics backend: gfxstream
+ERROR        | Unknown AVD name [probe34], use -list-avds to see valid list.
+ERROR        | HOME is defined but there is no file probe34.ini in $HOME/.android/avd
+ERROR        | (Note: Directories are searched in the order $ANDROID_AVD_HOME, $ANDROID_SDK_HOME/avd and $HOME/.android/avd)
 ```
