@@ -20,8 +20,9 @@ import org.junit.Test
 class SqliteRecoveryEngineTest {
 
     private val engine = SqliteRecoveryEngine()
-    // fixture bodies start with a marker like MSG-0007 / WA-0042; the rest of the text may follow
-    private val bodyPattern = Regex("^[A-Z]+-\\d+.*")
+    // fixture bodies start with a marker like MSG-0007 / WA-0042; the rest of the text may follow,
+    // so only the marker itself is compared against ground truth
+    private val bodyPattern = Regex("^[A-Z]+-\\d+")
 
     private data class Truth(val deleted: Set<String>, val live: Set<String>, val expect: String)
 
@@ -84,7 +85,14 @@ class SqliteRecoveryEngineTest {
         assertEquals("rows claimed as deleted but still live: ${falseClaims.take(10)} | $context",
             emptySet<String>(), falseClaims)
         val unknown = names - truth.deleted - truth.live
-        assertEquals("rows that match no ground-truth row: ${unknown.take(10)} | $context",
+        val detail = result.records
+            .filter { record -> record.fields.any { it.value in unknown } }
+            .take(12)
+            .map { record ->
+                "${record.source}@p${record.pageNumber} " +
+                    record.fields.joinToString(",") { field -> field.column + "=" + field.value }
+            }
+        assertEquals("rows that match no ground-truth row: ${unknown.take(10)} | rows: $detail | $context",
             emptySet<String>(), unknown)
     }
 

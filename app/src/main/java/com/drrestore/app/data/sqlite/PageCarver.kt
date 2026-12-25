@@ -73,7 +73,7 @@ internal object PageCarver {
         val out = mutableListOf<RawRecovery>()
         val seen = HashSet<String>()
         for (offset in start until minOf(end, page.size)) {
-            if (blocked.any { offset > it.first && offset < it.last }) continue
+            if (blocked.any { offset in it }) continue
             for (table in tables) {
                 for (candidate in carveCandidates(page, offset, table.columnCount)) {
                     val decoded = SqliteRecord.decodeValues(candidate.types, page, candidate.dataStart, charset) ?: continue
@@ -197,7 +197,8 @@ internal object PageCarver {
             val rowid = page.readVarint(cell + payloadLength.bytes) ?: continue
             val local = if (payloadLength.value <= maxLocal) payloadLength.value.toInt() else maxLocal
             val end = cell + payloadLength.bytes + rowid.bytes + local
-            if (end > cell) out.add(cell until end)
+            // [cell+1, end-1]: a record carved from inside a live cell is an older generation
+            if (end > cell + 1) out.add((cell + 1) until end)
         }
         return out
     }
