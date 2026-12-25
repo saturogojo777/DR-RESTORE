@@ -155,11 +155,19 @@ internal object SqliteRecord {
         return true
     }
 
+    /**
+     * A carved row is only accepted when every text value is fully printable.
+     *
+     * Allowing a few control characters looks harmless and is not: the bytes of a record that was
+     * read one byte off its start still decode into a row that fits the schema, and the only thing
+     * that separates it from a real row is that its strings contain control bytes. Measured on the
+     * message fixture, a 90 %-printable rule let 10 such fragments through; requiring plain text
+     * lets none through, at the cost of not carving rows that genuinely contain raw newlines.
+     */
     private fun isAcceptableText(text: String): Boolean {
-        if (text.isEmpty() || text.length > 4096) return false
-        var printable = 0
-        for (ch in text) if (!ch.isISOControl() || ch == '\t' || ch == '\n' || ch == '\r') printable++
-        return printable.toDouble() / text.length >= 0.9
+        if (text.isEmpty() || text.length > 2048) return false
+        for (ch in text) if (ch.isISOControl()) return false
+        return true
     }
 
     fun textsOf(values: List<Any?>): List<String> = values.filterIsInstance<String>()
