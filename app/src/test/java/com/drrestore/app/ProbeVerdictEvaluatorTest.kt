@@ -118,12 +118,22 @@ class ProbeVerdictEvaluatorTest {
     }
 
     @Test
-    fun `q1 is INCONCLUSIVE without all-files access`() {
+    fun `q1 is still YES without all-files access when a trashed file is found`() {
+        // Measured on API 34: the listing works for media files even without MANAGE_EXTERNAL_STORAGE.
+        val answer = ProbeVerdictEvaluator.evaluateQ1(
+            run(access = accessSnapshot(allFiles = false), listings = listOf(listing(trashed = 1)))
+        )
+        assertEquals(Verdict.YES, answer.verdict)
+        assertTrue(answer.headline.contains("not granted"))
+    }
+
+    @Test
+    fun `q1 is INCONCLUSIVE with zero hits and no all-files access`() {
         val answer = ProbeVerdictEvaluator.evaluateQ1(
             run(access = accessSnapshot(allFiles = false), listings = listOf(listing(trashed = 0)))
         )
         assertEquals(Verdict.INCONCLUSIVE, answer.verdict)
-        assertTrue(answer.headline.contains("All-files"))
+        assertTrue(answer.headline.contains("Grant MANAGE_EXTERNAL_STORAGE"))
     }
 
     @Test
@@ -133,6 +143,20 @@ class ProbeVerdictEvaluatorTest {
             ownPackage,
         )
         assertEquals(Verdict.YES, answer.verdict)
+    }
+
+    @Test
+    fun `q2 is YES when a trashed row with a null owner is visible`() {
+        // Measured on API 34: another app's trashed row comes back with OWNER_PACKAGE_NAME = null.
+        val answer = ProbeVerdictEvaluator.evaluateQ2(
+            run(
+                access = accessSnapshot(allFiles = false, media = true),
+                queries = listOf(media(own = 1, unknown = 1)),
+            ),
+            ownPackage,
+        )
+        assertEquals(Verdict.YES, answer.verdict)
+        assertTrue(answer.headline.contains("null OWNER_PACKAGE_NAME"))
     }
 
     @Test

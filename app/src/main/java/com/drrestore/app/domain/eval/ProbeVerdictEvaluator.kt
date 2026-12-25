@@ -46,22 +46,24 @@ object ProbeVerdictEvaluator {
         }
 
         return when {
-            !run.access.isAllFilesAccess -> ProbeAnswer(
-                questionId = Q1_ID, question = Q1, verdict = Verdict.INCONCLUSIVE,
-                headline = "Cannot answer without All-files access: grant MANAGE_EXTERNAL_STORAGE and re-run.",
-                evidence = baseEvidence,
-            )
-
             readable.isEmpty() -> ProbeAnswer(
                 questionId = Q1_ID, question = Q1, verdict = Verdict.NO,
-                headline = "No volume root was listable even with All-files access granted.",
+                headline = "No volume root was listable, so no file-based recovery is possible from this app.",
                 evidence = baseEvidence,
             )
 
             totalTrashed > 0 -> ProbeAnswer(
                 questionId = Q1_ID, question = Q1, verdict = Verdict.YES,
                 headline = "YES — $totalTrashed .trashed-* file(s) came back from a plain File listing " +
-                    "on ${readable.size} volume(s).",
+                    "on ${readable.size} volume(s) (all-files access: " +
+                    (if (run.access.isAllFilesAccess) "granted" else "not granted") + ").",
+                evidence = baseEvidence,
+            )
+
+            !run.access.isAllFilesAccess -> ProbeAnswer(
+                questionId = Q1_ID, question = Q1, verdict = Verdict.INCONCLUSIVE,
+                headline = "No .trashed-* hits while All-files access is not granted; the listing may be " +
+                    "filtered. Grant MANAGE_EXTERNAL_STORAGE and re-run.",
                 evidence = baseEvidence,
             )
 
@@ -113,17 +115,13 @@ object ProbeVerdictEvaluator {
                 evidence = baseEvidence,
             )
 
-            foreign > 0 && !run.access.isAllFilesAccess -> ProbeAnswer(
+            foreign > 0 || unknown > 0 -> ProbeAnswer(
                 questionId = Q2_ID, question = Q2, verdict = Verdict.YES,
-                headline = "YES — $foreign trashed row(s) owned by other packages were readable with " +
-                    "media-read permissions only (no All-files access).",
-                evidence = baseEvidence,
-            )
-
-            foreign > 0 -> ProbeAnswer(
-                questionId = Q2_ID, question = Q2, verdict = Verdict.PARTIAL,
-                headline = "$foreign foreign trashed row(s) visible, but All-files access was also " +
-                    "granted, so this run cannot separate the two causes. Revoke it and re-run.",
+                headline = "YES — trashed rows we do not own were readable " +
+                    "($foreign explicitly foreign, $unknown with a null OWNER_PACKAGE_NAME) with " +
+                    "all-files access " + (if (run.access.isAllFilesAccess) "granted" else "NOT granted") +
+                    ". Other apps' trashed media is therefore visible; ownership is hidden, " +
+                    "so never treat owner=null as 'mine'.",
                 evidence = baseEvidence,
             )
 
