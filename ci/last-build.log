@@ -1,19 +1,19 @@
 # CI build proof (success)
 
-- commit: `0efdf3e874867f1147921b20db4fc90a9edf7e03`
-- run: https://github.com/saturogojo777/DR-RESTORE/actions/runs/51759304987
+- commit: `9fc2a80161c18db3a1e42b33490e16e6fee87bbb`
+- run: https://github.com/saturogojo777/DR-RESTORE/actions/runs/51761401015
 - runner: Linux, JDK 17 (temurin)
 
 ```
 > Task :app:assembleDebug
-BUILD SUCCESSFUL in 3m 52s
+BUILD SUCCESSFUL in 3m
 > Task :app:assembleDebugAndroidTest
-BUILD SUCCESSFUL in 43s
+BUILD SUCCESSFUL in 33s
 > Task :app:testDebugUnitTest
-BUILD SUCCESSFUL in 29s
+BUILD SUCCESSFUL in 22s
 
 total 10132
--rw-r--r-- 1 runner runner 10368597 Dec 25 09:03 app-debug.apk
--rw-r--r-- 1 runner runner      408 Dec 25 09:03 output-metadata.json
-1b5ba87ba9e80f8d1f099b47b036ae6da0348bf9cec0503f3d19d0ed6125e5a2  app/build/outputs/apk/debug/app-debug.apk
+-rw-r--r-- 1 runner runner 10368597 Dec 25 09:30 app-debug.apk
+-rw-r--r-- 1 runner runner      408 Dec 25 09:30 output-metadata.json
+2fea56f635b9f9cb0371c698b58453f37b94ffe6961ce8973d8a998bb6462e84  app/build/outputs/apk/debug/app-debug.apk
 ```
