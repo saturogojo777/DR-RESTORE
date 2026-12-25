@@ -1,0 +1,16 @@
+# Emulator probe run
+
+- run: https://github.com/saturogojo777/DR-RESTORE/actions/runs/51746409230
+- commit: `9240cbac7362c0607ccb28f68b26f21da9e8ccb0`
+
+## Probe report (from the app, files/probe-report.txt)
+```
+(no report file produced)
+```
+## Instrumentation log (logcat)
+```
+```
+## Gradle output (tail)
+```
+(no gradle log)
+```
