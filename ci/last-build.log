@@ -1,263 +1,13 @@
 # CI build proof (FAILED)
 
-- commit: `35be108a2154435bfdb65a4bb044be0996175918`
+- commit: `6f3c58d630ea290175aef8bfb96aeefd9a7cfd8d`
 
 ## unit test failures
 ```
-    <failure message="java.lang.AssertionError: rows claimed as deleted but still live: [] | live=200 tables=[messages] pageSize=1024 pages=13 records=101 bySource={PAGE_CARVE=98, FILE_CARVE=3} wal=0/0 walHistorical=0 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.05606373561522573 note=null expected: kotlin.collections.EmptySet&lt;[]&gt; but was: java.util.ArrayList&lt;[]&gt;" type="java.lang.AssertionError">java.lang.AssertionError: rows claimed as deleted but still live: [] | live=200 tables=[messages] pageSize=1024 pages=13 records=101 bySource={PAGE_CARVE=98, FILE_CARVE=3} wal=0/0 walHistorical=0 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.05606373561522573 note=null expected: kotlin.collections.EmptySet&lt;[]&gt; but was: java.util.ArrayList&lt;[]&gt;
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.failNotEquals(Assert.java:835)
-	at org.junit.Assert.assertEquals(Assert.java:120)
-	at com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest.assertNoFalseClaims(SqliteRecoveryEngineTest.kt:80)
-	at com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest.freeblocks fixture recovers every deleted row(SqliteRecoveryEngineTest.kt:91)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
-	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
-	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
-	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
-	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
-	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
-	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
-	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
-	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
-	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
-	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
-	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
-	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
-	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
-	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
-	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
-	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
-	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
-	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
-	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:121)
-	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:71)
-	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
-	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
-</failure>
-    <failure message="java.lang.AssertionError: rows claimed as deleted but still live: [] | live=79 tables=[messages] pageSize=1024 pages=5 records=2 bySource={PAGE_CARVE=1, FILE_CARVE=1} wal=0/0 walHistorical=0 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.08823529411764706 note=null expected: kotlin.collections.EmptySet&lt;[]&gt; but was: java.util.ArrayList&lt;[]&gt;" type="java.lang.AssertionError">java.lang.AssertionError: rows claimed as deleted but still live: [] | live=79 tables=[messages] pageSize=1024 pages=5 records=2 bySource={PAGE_CARVE=1, FILE_CARVE=1} wal=0/0 walHistorical=0 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.08823529411764706 note=null expected: kotlin.collections.EmptySet&lt;[]&gt; but was: java.util.ArrayList&lt;[]&gt;
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.failNotEquals(Assert.java:835)
-	at org.junit.Assert.assertEquals(Assert.java:120)
-	at com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest.assertNoFalseClaims(SqliteRecoveryEngineTest.kt:80)
-	at com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest.single row delete is recovered from the freed cell(SqliteRecoveryEngineTest.kt:142)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
-	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
-	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
-	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
-	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
-	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
-	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
-	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
-	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
-	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
-	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
-	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
-	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
-	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
-	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
-	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
-	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
-	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
-	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
-	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:121)
-	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:71)
-	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
-	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
-</failure>
-    <failure message="java.lang.AssertionError: rows claimed as deleted but still live: [] | live=75 tables=[messages] pageSize=1024 pages=8 records=139 bySource={PAGE_CARVE=58, FILE_CARVE=7, WAL_FRAME=74} wal=18/18 walHistorical=10 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.040666340029397355 note=null expected: kotlin.collections.EmptySet&lt;[]&gt; but was: java.util.ArrayList&lt;[]&gt;" type="java.lang.AssertionError">java.lang.AssertionError: rows claimed as deleted but still live: [] | live=75 tables=[messages] pageSize=1024 pages=8 records=139 bySource={PAGE_CARVE=58, FILE_CARVE=7, WAL_FRAME=74} wal=18/18 walHistorical=10 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.040666340029397355 note=null expected: kotlin.collections.EmptySet&lt;[]&gt; but was: java.util.ArrayList&lt;[]&gt;
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.failNotEquals(Assert.java:835)
-	at org.junit.Assert.assertEquals(Assert.java:120)
-	at com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest.assertNoFalseClaims(SqliteRecoveryEngineTest.kt:80)
-	at com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest.wal fixture recovers superseded page versions and keeps live rows out(SqliteRecoveryEngineTest.kt:115)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
-	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
-	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
-	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
-	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
-	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
-	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
-	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
-	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
-	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
-	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
-	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
-	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
-	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
-	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
-	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
-	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
-	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
-	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
-	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:121)
-	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:71)
-	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
-	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
-</failure>
-    <failure message="java.lang.AssertionError: rows claimed as deleted but still live: [] | live=5 tables=[payloads, keep] pageSize=1024 pages=63 records=71 bySource={PAGE_SLACK=1, FREELIST_PAGE=59, FILE_CARVE=11} wal=0/0 walHistorical=0 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.0 note=null expected: kotlin.collections.EmptySet&lt;[]&gt; but was: java.util.ArrayList&lt;[]&gt;" type="java.lang.AssertionError">java.lang.AssertionError: rows claimed as deleted but still live: [] | live=5 tables=[payloads, keep] pageSize=1024 pages=63 records=71 bySource={PAGE_SLACK=1, FREELIST_PAGE=59, FILE_CARVE=11} wal=0/0 walHistorical=0 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.0 note=null expected: kotlin.collections.EmptySet&lt;[]&gt; but was: java.util.ArrayList&lt;[]&gt;
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.failNotEquals(Assert.java:835)
-	at org.junit.Assert.assertEquals(Assert.java:120)
-	at com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest.assertNoFalseClaims(SqliteRecoveryEngineTest.kt:80)
-	at com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest.freelist fixture recovers the whole dropped table(SqliteRecoveryEngineTest.kt:103)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
-	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
-	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
-	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
-	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
-	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
-	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
-	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
-	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
-	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
-	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
-	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
-	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
-	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
-	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
-	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
-	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
-	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
-	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
-	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:121)
-	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:71)
-	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
-	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
-</failure>
     <failure message="java.lang.AssertionError: expected nothing recoverable, got [] | live=90 tables=[messages] pageSize=1024 pages=7 records=1 bySource={FILE_CARVE=1} wal=0/0 walHistorical=0 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.9395424836601307 note=Some freed regions are already zeroed (secure_delete is at least partly on)." type="java.lang.AssertionError">java.lang.AssertionError: expected nothing recoverable, got [] | live=90 tables=[messages] pageSize=1024 pages=7 records=1 bySource={FILE_CARVE=1} wal=0/0 walHistorical=0 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.9395424836601307 note=Some freed regions are already zeroed (secure_delete is at least partly on).
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest.secure_delete database yields no rows and says so(SqliteRecoveryEngineTest.kt:150)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
-	at org.junit.runners.model.FrameworkMethod$1.runReflectiveCall(FrameworkMethod.java:59)
-	at org.junit.internal.runners.model.ReflectiveCallable.run(ReflectiveCallable.java:12)
-	at org.junit.runners.model.FrameworkMethod.invokeExplosively(FrameworkMethod.java:56)
-	at org.junit.internal.runners.statements.InvokeMethod.evaluate(InvokeMethod.java:17)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.BlockJUnit4ClassRunner$1.evaluate(BlockJUnit4ClassRunner.java:100)
-	at org.junit.runners.ParentRunner.runLeaf(ParentRunner.java:366)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:103)
-	at org.junit.runners.BlockJUnit4ClassRunner.runChild(BlockJUnit4ClassRunner.java:63)
-	at org.junit.runners.ParentRunner$4.run(ParentRunner.java:331)
-	at org.junit.runners.ParentRunner$1.schedule(ParentRunner.java:79)
-	at org.junit.runners.ParentRunner.runChildren(ParentRunner.java:329)
-	at org.junit.runners.ParentRunner.access$100(ParentRunner.java:66)
-	at org.junit.runners.ParentRunner$2.evaluate(ParentRunner.java:293)
-	at org.junit.runners.ParentRunner$3.evaluate(ParentRunner.java:306)
-	at org.junit.runners.ParentRunner.run(ParentRunner.java:413)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.runTestClass(JUnitTestClassExecutor.java:112)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:58)
-	at org.gradle.api.internal.tasks.testing.junit.JUnitTestClassExecutor.execute(JUnitTestClassExecutor.java:40)
-	at org.gradle.api.internal.tasks.testing.junit.AbstractJUnitTestClassProcessor.processTestClass(AbstractJUnitTestClassProcessor.java:54)
-	at org.gradle.api.internal.tasks.testing.SuiteTestClassProcessor.processTestClass(SuiteTestClassProcessor.java:53)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
-	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
-	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
-	at java.base/java.lang.reflect.Method.invoke(Method.java:569)
-	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:36)
-	at org.gradle.internal.dispatch.ReflectionDispatch.dispatch(ReflectionDispatch.java:24)
-	at org.gradle.internal.dispatch.ContextClassLoaderDispatch.dispatch(ContextClassLoaderDispatch.java:33)
-	at org.gradle.internal.dispatch.ProxyDispatchAdapter$DispatchingInvocationHandler.invoke(ProxyDispatchAdapter.java:92)
-	at jdk.proxy1/jdk.proxy1.$Proxy4.processTestClass(Unknown Source)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker$2.run(TestWorker.java:183)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.executeAndMaintainThreadName(TestWorker.java:132)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:103)
-	at org.gradle.api.internal.tasks.testing.worker.TestWorker.execute(TestWorker.java:63)
-	at org.gradle.process.internal.worker.child.ActionExecutionWorker.execute(ActionExecutionWorker.java:56)
-	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:121)
-	at org.gradle.process.internal.worker.child.SystemApplicationClassLoaderWorker.call(SystemApplicationClassLoaderWorker.java:71)
-	at worker.org.gradle.process.internal.worker.GradleWorkerMain.run(GradleWorkerMain.java:69)
-	at worker.org.gradle.process.internal.worker.GradleWorkerMain.main(GradleWorkerMain.java:74)
-</failure>
-    <failure message="java.lang.AssertionError: rows claimed as deleted but still live: [] | live=165 tables=[messages] pageSize=1024 pages=10 records=71 bySource={PAGE_CARVE=18, FILE_CARVE=18, JOURNAL_PAGE=35} wal=0/0 walHistorical=0 journalValid=5 journalSections=3 journalMagic=valid zeroRatio=0.0718954248366013 note=null expected: kotlin.collections.EmptySet&lt;[]&gt; but was: java.util.ArrayList&lt;[]&gt;" type="java.lang.AssertionError">java.lang.AssertionError: rows claimed as deleted but still live: [] | live=165 tables=[messages] pageSize=1024 pages=10 records=71 bySource={PAGE_CARVE=18, FILE_CARVE=18, JOURNAL_PAGE=35} wal=0/0 walHistorical=0 journalValid=5 journalSections=3 journalMagic=valid zeroRatio=0.0718954248366013 note=null expected: kotlin.collections.EmptySet&lt;[]&gt; but was: java.util.ArrayList&lt;[]&gt;
-	at org.junit.Assert.fail(Assert.java:89)
-	at org.junit.Assert.failNotEquals(Assert.java:835)
-	at org.junit.Assert.assertEquals(Assert.java:120)
-	at com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest.assertNoFalseClaims(SqliteRecoveryEngineTest.kt:80)
-	at com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest.hot journal fixture recovers journaled pages and reads a zeroed header(SqliteRecoveryEngineTest.kt:129)
 	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke0(Native Method)
 	at java.base/jdk.internal.reflect.NativeMethodAccessorImpl.invoke(NativeMethodAccessorImpl.java:77)
 	at java.base/jdk.internal.reflect.DelegatingMethodAccessorImpl.invoke(DelegatingMethodAccessorImpl.java:43)
@@ -320,14 +70,14 @@ For more details see https://docs.gradle.org/8.13/release-notes.html
 
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.13/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
-> Task :ownerprobe:preBuild UP-TO-DATE
 > Task :app:preBuild UP-TO-DATE
-> Task :app:preDebugBuild UP-TO-DATE
+> Task :ownerprobe:preBuild UP-TO-DATE
 > Task :ownerprobe:preDebugBuild UP-TO-DATE
-> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :app:preDebugBuild UP-TO-DATE
 > Task :ownerprobe:mergeDebugNativeDebugMetadata NO-SOURCE
-> Task :ownerprobe:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ownerprobe:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :ownerprobe:checkDebugAarMetadata
 > Task :ownerprobe:generateDebugResValues
 > Task :ownerprobe:mapDebugSourceSetPaths
@@ -364,9 +114,9 @@ Daemon will be stopped at the end of the build
 > Task :app:desugarDebugFileDependencies
 > Task :app:checkDebugDuplicateClasses
 > Task :app:compileDebugKotlin
-> Task :app:mergeExtDexDebug
 > Task :ownerprobe:javaPreCompileDebug FROM-CACHE
 > Task :ownerprobe:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:mergeExtDexDebug
 > Task :ownerprobe:mergeDebugShaders
 > Task :ownerprobe:compileDebugShaders NO-SOURCE
 > Task :ownerprobe:generateDebugAssets UP-TO-DATE
@@ -403,13 +153,13 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :ownerprobe:validateSigningDebug
 > Task :ownerprobe:writeDebugAppMetadata
 > Task :ownerprobe:writeDebugSigningConfigVersions
-> Task :app:packageDebug
-> Task :app:createDebugApkListingFileRedirect
-> Task :app:assembleDebug
 > Task :ownerprobe:packageDebug
 > Task :ownerprobe:createDebugApkListingFileRedirect
 > Task :ownerprobe:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798209890916.json
+> Task :app:packageDebug
+> Task :app:createDebugApkListingFileRedirect
+> Task :app:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798210327498.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/DR-RESTORE/DR-RESTORE/build/reports/problems/problems-report.html
 
@@ -419,58 +169,61 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 2m 25s
+BUILD SUCCESSFUL in 4m 4s
 68 actionable tasks: 61 executed, 7 from cache
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.13/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
 > Task :ownerprobe:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :app:preBuild UP-TO-DATE
-> Task :app:preDebugBuild UP-TO-DATE
 > Task :ownerprobe:preBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
 > Task :ownerprobe:preDebugBuild UP-TO-DATE
 > Task :ownerprobe:checkDebugAarMetadata UP-TO-DATE
-> Task :ownerprobe:generateDebugResValues UP-TO-DATE
-> Task :ownerprobe:mapDebugSourceSetPaths UP-TO-DATE
-> Task :ownerprobe:generateDebugResources UP-TO-DATE
 > Task :app:checkDebugAarMetadata UP-TO-DATE
 > Task :app:generateDebugResValues UP-TO-DATE
-> Task :ownerprobe:mergeDebugResources UP-TO-DATE
+> Task :ownerprobe:generateDebugResValues UP-TO-DATE
+> Task :ownerprobe:mapDebugSourceSetPaths UP-TO-DATE
 > Task :app:mapDebugSourceSetPaths UP-TO-DATE
-> Task :ownerprobe:packageDebugResources UP-TO-DATE
+> Task :ownerprobe:generateDebugResources UP-TO-DATE
 > Task :app:generateDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :ownerprobe:mergeDebugResources UP-TO-DATE
+> Task :ownerprobe:packageDebugResources UP-TO-DATE
 > Task :ownerprobe:parseDebugLocalResources UP-TO-DATE
 > Task :ownerprobe:createDebugCompatibleScreenManifests UP-TO-DATE
 > Task :ownerprobe:extractDeepLinksDebug UP-TO-DATE
-> Task :app:mergeDebugResources UP-TO-DATE
-> Task :app:packageDebugResources UP-TO-DATE
-> Task :app:parseDebugLocalResources UP-TO-DATE
-> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
-> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
 > Task :ownerprobe:processDebugMainManifest UP-TO-DATE
 > Task :ownerprobe:processDebugManifest UP-TO-DATE
 > Task :ownerprobe:processDebugManifestForPackage UP-TO-DATE
-> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :ownerprobe:javaPreCompileDebug UP-TO-DATE
+> Task :ownerprobe:preDebugAndroidTestBuild SKIPPED
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
+> Task :app:parseDebugLocalResources UP-TO-DATE
 > Task :app:processDebugManifest UP-TO-DATE
 > Task :app:processDebugManifestForPackage UP-TO-DATE
-> Task :app:javaPreCompileDebug UP-TO-DATE
-> Task :app:preDebugAndroidTestBuild SKIPPED
-> Task :ownerprobe:processDebugResources UP-TO-DATE
-> Task :ownerprobe:compileDebugKotlin UP-TO-DATE
-> Task :ownerprobe:javaPreCompileDebug UP-TO-DATE
-> Task :ownerprobe:compileDebugJavaWithJavac NO-SOURCE
-> Task :ownerprobe:bundleDebugClassesToCompileJar
-> Task :ownerprobe:preDebugAndroidTestBuild SKIPPED
 > Task :ownerprobe:checkDebugAndroidTestAarMetadata
 > Task :ownerprobe:generateDebugAndroidTestResValues FROM-CACHE
 > Task :ownerprobe:mapDebugAndroidTestSourceSetPaths
 > Task :ownerprobe:generateDebugAndroidTestResources
-> Task :ownerprobe:mergeDebugAndroidTestResources
 > Task :ownerprobe:processDebugAndroidTestManifest
+> Task :app:processDebugResources UP-TO-DATE
+> Task :ownerprobe:javaPreCompileDebugAndroidTest FROM-CACHE
+> Task :ownerprobe:processDebugResources UP-TO-DATE
+> Task :ownerprobe:compileDebugKotlin UP-TO-DATE
+> Task :app:compileDebugKotlin UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :ownerprobe:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:compileDebugJavaWithJavac NO-SOURCE
+> Task :ownerprobe:bundleDebugClassesToCompileJar
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :app:bundleDebugClassesToCompileJar
+> Task :ownerprobe:mergeDebugAndroidTestResources
 > Task :ownerprobe:processDebugAndroidTestResources
 > Task :ownerprobe:compileDebugAndroidTestKotlin NO-SOURCE
-> Task :ownerprobe:javaPreCompileDebugAndroidTest FROM-CACHE
-> Task :app:checkDebugAndroidTestAarMetadata
 > Task :ownerprobe:compileDebugAndroidTestJavaWithJavac NO-SOURCE
 > Task :ownerprobe:mergeDebugAndroidTestShaders
 > Task :ownerprobe:compileDebugAndroidTestShaders NO-SOURCE
@@ -478,27 +231,26 @@ Daemon will be stopped at the end of the build
 > Task :ownerprobe:mergeDebugAndroidTestAssets
 > Task :ownerprobe:compressDebugAndroidTestAssets FROM-CACHE
 > Task :ownerprobe:desugarDebugAndroidTestFileDependencies FROM-CACHE
-> Task :app:processDebugResources UP-TO-DATE
-> Task :app:compileDebugKotlin UP-TO-DATE
-> Task :app:compileDebugJavaWithJavac NO-SOURCE
-> Task :app:bundleDebugClassesToCompileJar
+> Task :app:checkDebugAndroidTestAarMetadata
 > Task :app:generateDebugAndroidTestResValues FROM-CACHE
 > Task :app:mapDebugAndroidTestSourceSetPaths
 > Task :app:generateDebugAndroidTestResources FROM-CACHE
-> Task :app:mergeDebugAndroidTestResources
-> Task :app:processDebugAndroidTestManifest
 > Task :ownerprobe:dexBuilderDebugAndroidTest
+> Task :app:mergeDebugAndroidTestResources
+> Task :ownerprobe:mergeDebugAndroidTestGlobalSynthetics FROM-CACHE
+> Task :ownerprobe:processDebugAndroidTestJavaRes NO-SOURCE
+> Task :app:processDebugAndroidTestManifest
+> Task :ownerprobe:mergeDebugAndroidTestJavaResource
+> Task :ownerprobe:checkDebugAndroidTestDuplicateClasses
 > Task :app:javaPreCompileDebugAndroidTest FROM-CACHE
 > Task :app:mergeDebugAndroidTestShaders
 > Task :app:compileDebugAndroidTestShaders NO-SOURCE
 > Task :app:generateDebugAndroidTestAssets UP-TO-DATE
 > Task :app:mergeDebugAndroidTestAssets
-> Task :app:processDebugAndroidTestResources
-> Task :ownerprobe:mergeDebugAndroidTestGlobalSynthetics FROM-CACHE
 > Task :app:compressDebugAndroidTestAssets FROM-CACHE
-> Task :ownerprobe:processDebugAndroidTestJavaRes NO-SOURCE
-> Task :ownerprobe:mergeDebugAndroidTestJavaResource
-> Task :ownerprobe:checkDebugAndroidTestDuplicateClasses
+> Task :app:desugarDebugAndroidTestFileDependencies FROM-CACHE
+> Task :app:processDebugAndroidTestResources
+> Task :app:checkDebugAndroidTestDuplicateClasses
 > Task :ownerprobe:mergeExtDexDebugAndroidTest
 > Task :ownerprobe:mergeLibDexDebugAndroidTest FROM-CACHE
 > Task :ownerprobe:mergeProjectDexDebugAndroidTest
@@ -510,33 +262,31 @@ Daemon will be stopped at the end of the build
 > Task :ownerprobe:validateSigningDebugAndroidTest
 > Task :ownerprobe:writeDebugAndroidTestSigningConfigVersions
 > Task :ownerprobe:packageDebugAndroidTest
-> Task :app:desugarDebugAndroidTestFileDependencies FROM-CACHE
-> Task :app:checkDebugAndroidTestDuplicateClasses
+> Task :ownerprobe:createDebugAndroidTestApkListingFileRedirect
+> Task :ownerprobe:assembleDebugAndroidTest
 > Task :app:mergeExtDexDebugAndroidTest
 > Task :app:mergeLibDexDebugAndroidTest FROM-CACHE
 > Task :app:mergeDebugAndroidTestJniLibFolders
 > Task :app:mergeDebugJniLibFolders UP-TO-DATE
 > Task :app:mergeDebugNativeLibs UP-TO-DATE
-> Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
-> Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
-> Task :app:validateSigningDebugAndroidTest
-> Task :app:writeDebugAndroidTestSigningConfigVersions
-> Task :ownerprobe:createDebugAndroidTestApkListingFileRedirect
-> Task :ownerprobe:assembleDebugAndroidTest
 
 > Task :app:compileDebugAndroidTestKotlin
 w: file:///home/runner/work/DR-RESTORE/DR-RESTORE/app/src/androidTest/java/com/drrestore/app/TrashProbeInstrumentedTest.kt:39:34 Condition is always 'true'.
 
+> Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
+> Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
 > Task :app:compileDebugAndroidTestJavaWithJavac NO-SOURCE
 > Task :app:dexBuilderDebugAndroidTest
 > Task :app:mergeDebugAndroidTestGlobalSynthetics FROM-CACHE
 > Task :app:processDebugAndroidTestJavaRes
 > Task :app:mergeProjectDexDebugAndroidTest
+> Task :app:validateSigningDebugAndroidTest
+> Task :app:writeDebugAndroidTestSigningConfigVersions
 > Task :app:mergeDebugAndroidTestJavaResource
 > Task :app:packageDebugAndroidTest
 > Task :app:createDebugAndroidTestApkListingFileRedirect
 > Task :app:assembleDebugAndroidTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798210033575.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798210565850.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/DR-RESTORE/DR-RESTORE/build/reports/problems/problems-report.html
 
@@ -546,27 +296,27 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 25s
+BUILD SUCCESSFUL in 45s
 85 actionable tasks: 39 executed, 13 from cache, 33 up-to-date
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.13/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
 > Task :ownerprobe:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :app:preBuild UP-TO-DATE
-> Task :app:preDebugBuild UP-TO-DATE
 > Task :ownerprobe:preBuild UP-TO-DATE
 > Task :ownerprobe:preDebugBuild UP-TO-DATE
+> Task :app:preDebugBuild UP-TO-DATE
 > Task :ownerprobe:checkDebugAarMetadata UP-TO-DATE
-> Task :ownerprobe:generateDebugResValues UP-TO-DATE
 > Task :app:checkDebugAarMetadata UP-TO-DATE
 > Task :app:generateDebugResValues UP-TO-DATE
+> Task :ownerprobe:generateDebugResValues UP-TO-DATE
 > Task :ownerprobe:mapDebugSourceSetPaths UP-TO-DATE
-> Task :ownerprobe:generateDebugResources UP-TO-DATE
 > Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :ownerprobe:generateDebugResources UP-TO-DATE
 > Task :app:generateDebugResources UP-TO-DATE
 > Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
-> Task :ownerprobe:mergeDebugResources UP-TO-DATE
 > Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :ownerprobe:mergeDebugResources UP-TO-DATE
 > Task :ownerprobe:packageDebugResources UP-TO-DATE
 > Task :ownerprobe:parseDebugLocalResources UP-TO-DATE
 > Task :ownerprobe:createDebugCompatibleScreenManifests UP-TO-DATE
@@ -608,28 +358,13 @@ Daemon will be stopped at the end of the build
 
 > Task :app:testDebugUnitTest
 
-SqliteRecoveryEngineTest > freeblocks fixture recovers every deleted row FAILED
-    java.lang.AssertionError at SqliteRecoveryEngineTest.kt:80
-
-SqliteRecoveryEngineTest > single row delete is recovered from the freed cell FAILED
-    java.lang.AssertionError at SqliteRecoveryEngineTest.kt:80
-
-SqliteRecoveryEngineTest > wal fixture recovers superseded page versions and keeps live rows out FAILED
-    java.lang.AssertionError at SqliteRecoveryEngineTest.kt:80
-
-SqliteRecoveryEngineTest > freelist fixture recovers the whole dropped table FAILED
-    java.lang.AssertionError at SqliteRecoveryEngineTest.kt:80
-
 SqliteRecoveryEngineTest > secure_delete database yields no rows and says so FAILED
     java.lang.AssertionError at SqliteRecoveryEngineTest.kt:150
 
-SqliteRecoveryEngineTest > hot journal fixture recovers journaled pages and reads a zeroed header FAILED
-    java.lang.AssertionError at SqliteRecoveryEngineTest.kt:80
-
-22 tests completed, 6 failed
+22 tests completed, 1 failed
 
 > Task :app:testDebugUnitTest FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798210059944.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798210611239.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/DR-RESTORE/DR-RESTORE/build/reports/problems/problems-report.html
 
@@ -648,6 +383,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 19s
+BUILD FAILED in 34s
 41 actionable tasks: 5 executed, 2 from cache, 34 up-to-date
 ```
