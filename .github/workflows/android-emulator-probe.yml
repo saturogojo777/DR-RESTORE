@@ -52,12 +52,19 @@ jobs:
             -k "system-images;android-34;google_apis;x86_64" -d pixel_5 --force 2>&1 | tail -10 | tee -a "$LOG" || true
 
           echo "== starting emulator ==" | tee -a "$LOG"
+          "$SDK"/emulator/emulator -version 2>&1 | head -3 | tee -a "$LOG" || true
           nohup "$SDK"/emulator/emulator -avd probe34 -no-window -no-audio -no-boot-anim \
             -no-snapshot -gpu swiftshader_indirect -camera-back none -netdelay none -netspeed full \
             > /tmp/emulator-stdout.log 2>&1 &
           export PATH="$SDK/platform-tools:$PATH"
           adb start-server
-          adb wait-for-device
+          sleep 5
+          "$SDK"/emulator/emulator -accel-check 2>&1 | tee -a "$LOG" || true
+          if ! timeout 300 adb wait-for-device; then
+            echo "ADB NEVER SAW A DEVICE" | tee -a "$LOG"
+            tail -80 /tmp/emulator-stdout.log | tee -a "$LOG" || true
+            exit 1
+          fi
           booted=""
           for i in $(seq 1 100); do
             b=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
@@ -82,9 +89,9 @@ jobs:
           adb shell appops get com.drrestore.app MANAGE_EXTERNAL_STORAGE | tee -a "$LOG" || true
 
           echo "== running instrumented probe ==" | tee -a "$LOG"
-          ./gradlew --no-daemon connectedDebugAndroidTest \
+          timeout 900 ./gradlew --no-daemon connectedDebugAndroidTest \
             -Pandroid.testInstrumentationRunnerArguments.class=com.drrestore.app.SeedAndProbeTest \
-            2>&1 | tail -60 | tee -a "$LOG" || true
+            2>&1 | tail -80 | tee -a "$LOG" || true
 
           echo "== pulling report ==" | tee -a "$LOG"
           adb exec-out run-as com.drrestore.app cat files/probe-report.txt > /tmp/probe-report.txt 2>/dev/null || true
