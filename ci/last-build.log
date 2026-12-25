@@ -1,10 +1,11 @@
 # CI build proof (FAILED)
 
-- commit: `6f3c58d630ea290175aef8bfb96aeefd9a7cfd8d`
+- commit: `2ad5861b2c2289178859dc6a731db6515cb9149f`
 
 ## unit test failures
 ```
-    <failure message="java.lang.AssertionError: expected nothing recoverable, got [] | live=90 tables=[messages] pageSize=1024 pages=7 records=1 bySource={FILE_CARVE=1} wal=0/0 walHistorical=0 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.9395424836601307 note=Some freed regions are already zeroed (secure_delete is at least partly on)." type="java.lang.AssertionError">java.lang.AssertionError: expected nothing recoverable, got [] | live=90 tables=[messages] pageSize=1024 pages=7 records=1 bySource={FILE_CARVE=1} wal=0/0 walHistorical=0 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.9395424836601307 note=Some freed regions are already zeroed (secure_delete is at least partly on).
+    <failure message="java.lang.AssertionError: expected nothing recoverable, got [messages:_id=null,address=null,body=?????�mtablemessagesmessages?CREATE TABLE messages(&#10;    _id INTE,date=71] | live=90 tables=[messages] pageSize=1024 pages=7 records=1 bySource={FILE_CARVE=1} wal=0/0 walHistorical=0 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.9395424836601307 note=Some freed regions are already zeroed (secure_delete is at least partly on)." type="java.lang.AssertionError">java.lang.AssertionError: expected nothing recoverable, got [messages:_id=null,address=null,body=?????�mtablemessagesmessages?CREATE TABLE messages(
+    _id INTE,date=71] | live=90 tables=[messages] pageSize=1024 pages=7 records=1 bySource={FILE_CARVE=1} wal=0/0 walHistorical=0 journalValid=0 journalSections=0 journalMagic=absent zeroRatio=0.9395424836601307 note=Some freed regions are already zeroed (secure_delete is at least partly on).
 	at org.junit.Assert.fail(Assert.java:89)
 	at org.junit.Assert.assertTrue(Assert.java:42)
 	at com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest.secure_delete database yields no rows and says so(SqliteRecoveryEngineTest.kt:150)
@@ -70,14 +71,14 @@ For more details see https://docs.gradle.org/8.13/release-notes.html
 
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.13/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
-> Task :app:preBuild UP-TO-DATE
 > Task :ownerprobe:preBuild UP-TO-DATE
-> Task :ownerprobe:preDebugBuild UP-TO-DATE
+> Task :app:preBuild UP-TO-DATE
 > Task :app:preDebugBuild UP-TO-DATE
-> Task :ownerprobe:mergeDebugNativeDebugMetadata NO-SOURCE
+> Task :ownerprobe:preDebugBuild UP-TO-DATE
 > Task :app:mergeDebugNativeDebugMetadata NO-SOURCE
-> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :ownerprobe:mergeDebugNativeDebugMetadata NO-SOURCE
 > Task :ownerprobe:checkKotlinGradlePluginConfigurationErrors SKIPPED
+> Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :ownerprobe:checkDebugAarMetadata
 > Task :ownerprobe:generateDebugResValues
 > Task :ownerprobe:mapDebugSourceSetPaths
@@ -153,13 +154,13 @@ Unable to strip the following libraries, packaging them as they are: libandroidx
 > Task :ownerprobe:validateSigningDebug
 > Task :ownerprobe:writeDebugAppMetadata
 > Task :ownerprobe:writeDebugSigningConfigVersions
-> Task :ownerprobe:packageDebug
-> Task :ownerprobe:createDebugApkListingFileRedirect
-> Task :ownerprobe:assembleDebug
 > Task :app:packageDebug
 > Task :app:createDebugApkListingFileRedirect
 > Task :app:assembleDebug
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798210327498.json
+> Task :ownerprobe:packageDebug
+> Task :ownerprobe:createDebugApkListingFileRedirect
+> Task :ownerprobe:assembleDebug
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_2-1798210945349.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/DR-RESTORE/DR-RESTORE/build/reports/problems/problems-report.html
 
@@ -169,61 +170,61 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 4m 4s
+BUILD SUCCESSFUL in 4m 8s
 68 actionable tasks: 61 executed, 7 from cache
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.13/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
 > Task :ownerprobe:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :app:preBuild UP-TO-DATE
-> Task :ownerprobe:preBuild UP-TO-DATE
 > Task :app:preDebugBuild UP-TO-DATE
+> Task :ownerprobe:preBuild UP-TO-DATE
 > Task :ownerprobe:preDebugBuild UP-TO-DATE
-> Task :ownerprobe:checkDebugAarMetadata UP-TO-DATE
 > Task :app:checkDebugAarMetadata UP-TO-DATE
-> Task :app:generateDebugResValues UP-TO-DATE
+> Task :ownerprobe:checkDebugAarMetadata UP-TO-DATE
 > Task :ownerprobe:generateDebugResValues UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
 > Task :ownerprobe:mapDebugSourceSetPaths UP-TO-DATE
-> Task :app:mapDebugSourceSetPaths UP-TO-DATE
 > Task :ownerprobe:generateDebugResources UP-TO-DATE
-> Task :app:generateDebugResources UP-TO-DATE
-> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
-> Task :app:extractDeepLinksDebug UP-TO-DATE
 > Task :ownerprobe:mergeDebugResources UP-TO-DATE
 > Task :ownerprobe:packageDebugResources UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
 > Task :ownerprobe:parseDebugLocalResources UP-TO-DATE
 > Task :ownerprobe:createDebugCompatibleScreenManifests UP-TO-DATE
 > Task :ownerprobe:extractDeepLinksDebug UP-TO-DATE
-> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
 > Task :ownerprobe:processDebugMainManifest UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
 > Task :ownerprobe:processDebugManifest UP-TO-DATE
 > Task :ownerprobe:processDebugManifestForPackage UP-TO-DATE
-> Task :ownerprobe:javaPreCompileDebug UP-TO-DATE
-> Task :ownerprobe:preDebugAndroidTestBuild SKIPPED
-> Task :app:mergeDebugResources UP-TO-DATE
-> Task :app:packageDebugResources UP-TO-DATE
 > Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
 > Task :app:processDebugManifest UP-TO-DATE
 > Task :app:processDebugManifestForPackage UP-TO-DATE
+> Task :app:javaPreCompileDebug UP-TO-DATE
+> Task :app:preDebugAndroidTestBuild SKIPPED
+> Task :ownerprobe:processDebugResources UP-TO-DATE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :ownerprobe:compileDebugKotlin UP-TO-DATE
+> Task :ownerprobe:javaPreCompileDebug UP-TO-DATE
+> Task :ownerprobe:compileDebugJavaWithJavac NO-SOURCE
+> Task :ownerprobe:bundleDebugClassesToCompileJar
+> Task :ownerprobe:preDebugAndroidTestBuild SKIPPED
 > Task :ownerprobe:checkDebugAndroidTestAarMetadata
 > Task :ownerprobe:generateDebugAndroidTestResValues FROM-CACHE
 > Task :ownerprobe:mapDebugAndroidTestSourceSetPaths
 > Task :ownerprobe:generateDebugAndroidTestResources
-> Task :ownerprobe:processDebugAndroidTestManifest
-> Task :app:processDebugResources UP-TO-DATE
-> Task :ownerprobe:javaPreCompileDebugAndroidTest FROM-CACHE
-> Task :ownerprobe:processDebugResources UP-TO-DATE
-> Task :ownerprobe:compileDebugKotlin UP-TO-DATE
 > Task :app:compileDebugKotlin UP-TO-DATE
-> Task :app:javaPreCompileDebug UP-TO-DATE
-> Task :ownerprobe:compileDebugJavaWithJavac NO-SOURCE
 > Task :app:compileDebugJavaWithJavac NO-SOURCE
-> Task :ownerprobe:bundleDebugClassesToCompileJar
-> Task :app:preDebugAndroidTestBuild SKIPPED
 > Task :app:bundleDebugClassesToCompileJar
 > Task :ownerprobe:mergeDebugAndroidTestResources
+> Task :ownerprobe:processDebugAndroidTestManifest
 > Task :ownerprobe:processDebugAndroidTestResources
 > Task :ownerprobe:compileDebugAndroidTestKotlin NO-SOURCE
+> Task :ownerprobe:javaPreCompileDebugAndroidTest FROM-CACHE
 > Task :ownerprobe:compileDebugAndroidTestJavaWithJavac NO-SOURCE
 > Task :ownerprobe:mergeDebugAndroidTestShaders
 > Task :ownerprobe:compileDebugAndroidTestShaders NO-SOURCE
@@ -231,17 +232,20 @@ Daemon will be stopped at the end of the build
 > Task :ownerprobe:mergeDebugAndroidTestAssets
 > Task :ownerprobe:compressDebugAndroidTestAssets FROM-CACHE
 > Task :ownerprobe:desugarDebugAndroidTestFileDependencies FROM-CACHE
+> Task :ownerprobe:dexBuilderDebugAndroidTest
+> Task :ownerprobe:mergeDebugAndroidTestGlobalSynthetics FROM-CACHE
+> Task :ownerprobe:processDebugAndroidTestJavaRes NO-SOURCE
 > Task :app:checkDebugAndroidTestAarMetadata
 > Task :app:generateDebugAndroidTestResValues FROM-CACHE
 > Task :app:mapDebugAndroidTestSourceSetPaths
 > Task :app:generateDebugAndroidTestResources FROM-CACHE
-> Task :ownerprobe:dexBuilderDebugAndroidTest
-> Task :app:mergeDebugAndroidTestResources
-> Task :ownerprobe:mergeDebugAndroidTestGlobalSynthetics FROM-CACHE
-> Task :ownerprobe:processDebugAndroidTestJavaRes NO-SOURCE
-> Task :app:processDebugAndroidTestManifest
 > Task :ownerprobe:mergeDebugAndroidTestJavaResource
 > Task :ownerprobe:checkDebugAndroidTestDuplicateClasses
+> Task :app:mergeDebugAndroidTestResources
+> Task :ownerprobe:mergeExtDexDebugAndroidTest
+> Task :ownerprobe:mergeLibDexDebugAndroidTest FROM-CACHE
+> Task :app:processDebugAndroidTestManifest
+> Task :ownerprobe:mergeProjectDexDebugAndroidTest
 > Task :app:javaPreCompileDebugAndroidTest FROM-CACHE
 > Task :app:mergeDebugAndroidTestShaders
 > Task :app:compileDebugAndroidTestShaders NO-SOURCE
@@ -250,10 +254,6 @@ Daemon will be stopped at the end of the build
 > Task :app:compressDebugAndroidTestAssets FROM-CACHE
 > Task :app:desugarDebugAndroidTestFileDependencies FROM-CACHE
 > Task :app:processDebugAndroidTestResources
-> Task :app:checkDebugAndroidTestDuplicateClasses
-> Task :ownerprobe:mergeExtDexDebugAndroidTest
-> Task :ownerprobe:mergeLibDexDebugAndroidTest FROM-CACHE
-> Task :ownerprobe:mergeProjectDexDebugAndroidTest
 > Task :ownerprobe:mergeDebugAndroidTestJniLibFolders
 > Task :ownerprobe:mergeDebugJniLibFolders UP-TO-DATE
 > Task :ownerprobe:mergeDebugNativeLibs NO-SOURCE
@@ -261,6 +261,7 @@ Daemon will be stopped at the end of the build
 > Task :ownerprobe:stripDebugAndroidTestDebugSymbols NO-SOURCE
 > Task :ownerprobe:validateSigningDebugAndroidTest
 > Task :ownerprobe:writeDebugAndroidTestSigningConfigVersions
+> Task :app:checkDebugAndroidTestDuplicateClasses
 > Task :ownerprobe:packageDebugAndroidTest
 > Task :ownerprobe:createDebugAndroidTestApkListingFileRedirect
 > Task :ownerprobe:assembleDebugAndroidTest
@@ -269,24 +270,24 @@ Daemon will be stopped at the end of the build
 > Task :app:mergeDebugAndroidTestJniLibFolders
 > Task :app:mergeDebugJniLibFolders UP-TO-DATE
 > Task :app:mergeDebugNativeLibs UP-TO-DATE
+> Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
+> Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :app:validateSigningDebugAndroidTest
+> Task :app:writeDebugAndroidTestSigningConfigVersions
 
 > Task :app:compileDebugAndroidTestKotlin
 w: file:///home/runner/work/DR-RESTORE/DR-RESTORE/app/src/androidTest/java/com/drrestore/app/TrashProbeInstrumentedTest.kt:39:34 Condition is always 'true'.
 
-> Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
-> Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
 > Task :app:compileDebugAndroidTestJavaWithJavac NO-SOURCE
 > Task :app:dexBuilderDebugAndroidTest
 > Task :app:mergeDebugAndroidTestGlobalSynthetics FROM-CACHE
 > Task :app:processDebugAndroidTestJavaRes
 > Task :app:mergeProjectDexDebugAndroidTest
-> Task :app:validateSigningDebugAndroidTest
-> Task :app:writeDebugAndroidTestSigningConfigVersions
 > Task :app:mergeDebugAndroidTestJavaResource
 > Task :app:packageDebugAndroidTest
 > Task :app:createDebugAndroidTestApkListingFileRedirect
 > Task :app:assembleDebugAndroidTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798210565850.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_3-1798211187032.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/DR-RESTORE/DR-RESTORE/build/reports/problems/problems-report.html
 
@@ -296,7 +297,7 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 45s
+BUILD SUCCESSFUL in 43s
 85 actionable tasks: 39 executed, 13 from cache, 33 up-to-date
 To honour the JVM settings for this build a single-use Daemon process will be forked. For more on this, please refer to https://docs.gradle.org/8.13/userguide/gradle_daemon.html#sec:disabling_the_daemon in the Gradle documentation.
 Daemon will be stopped at the end of the build 
@@ -304,47 +305,47 @@ Daemon will be stopped at the end of the build
 > Task :app:checkKotlinGradlePluginConfigurationErrors SKIPPED
 > Task :app:preBuild UP-TO-DATE
 > Task :ownerprobe:preBuild UP-TO-DATE
-> Task :ownerprobe:preDebugBuild UP-TO-DATE
 > Task :app:preDebugBuild UP-TO-DATE
+> Task :ownerprobe:preDebugBuild UP-TO-DATE
 > Task :ownerprobe:checkDebugAarMetadata UP-TO-DATE
-> Task :app:checkDebugAarMetadata UP-TO-DATE
-> Task :app:generateDebugResValues UP-TO-DATE
 > Task :ownerprobe:generateDebugResValues UP-TO-DATE
+> Task :app:checkDebugAarMetadata UP-TO-DATE
 > Task :ownerprobe:mapDebugSourceSetPaths UP-TO-DATE
-> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResValues UP-TO-DATE
 > Task :ownerprobe:generateDebugResources UP-TO-DATE
-> Task :app:generateDebugResources UP-TO-DATE
-> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
-> Task :app:extractDeepLinksDebug UP-TO-DATE
 > Task :ownerprobe:mergeDebugResources UP-TO-DATE
+> Task :app:mapDebugSourceSetPaths UP-TO-DATE
+> Task :app:generateDebugResources UP-TO-DATE
 > Task :ownerprobe:packageDebugResources UP-TO-DATE
+> Task :app:createDebugCompatibleScreenManifests UP-TO-DATE
 > Task :ownerprobe:parseDebugLocalResources UP-TO-DATE
 > Task :ownerprobe:createDebugCompatibleScreenManifests UP-TO-DATE
 > Task :ownerprobe:extractDeepLinksDebug UP-TO-DATE
-> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :app:mergeDebugResources UP-TO-DATE
+> Task :app:packageDebugResources UP-TO-DATE
 > Task :ownerprobe:processDebugMainManifest UP-TO-DATE
 > Task :ownerprobe:processDebugManifest UP-TO-DATE
 > Task :ownerprobe:processDebugManifestForPackage UP-TO-DATE
-> Task :ownerprobe:javaPreCompileDebug UP-TO-DATE
-> Task :ownerprobe:preDebugUnitTestBuild UP-TO-DATE
-> Task :app:mergeDebugResources UP-TO-DATE
-> Task :app:packageDebugResources UP-TO-DATE
 > Task :app:parseDebugLocalResources UP-TO-DATE
+> Task :app:extractDeepLinksDebug UP-TO-DATE
+> Task :app:processDebugMainManifest UP-TO-DATE
+> Task :ownerprobe:processDebugResources UP-TO-DATE
 > Task :app:processDebugManifest UP-TO-DATE
 > Task :app:processDebugManifestForPackage UP-TO-DATE
-> Task :ownerprobe:javaPreCompileDebugUnitTest FROM-CACHE
-> Task :app:processDebugResources UP-TO-DATE
-> Task :ownerprobe:processDebugResources UP-TO-DATE
 > Task :ownerprobe:compileDebugKotlin UP-TO-DATE
+> Task :ownerprobe:javaPreCompileDebug UP-TO-DATE
 > Task :ownerprobe:compileDebugJavaWithJavac NO-SOURCE
+> Task :app:processDebugResources UP-TO-DATE
+> Task :ownerprobe:bundleDebugClassesToRuntimeJar
+> Task :ownerprobe:bundleDebugClassesToCompileJar UP-TO-DATE
+> Task :ownerprobe:compileDebugUnitTestKotlin NO-SOURCE
+> Task :ownerprobe:preDebugUnitTestBuild UP-TO-DATE
 > Task :app:compileDebugKotlin UP-TO-DATE
 > Task :app:javaPreCompileDebug UP-TO-DATE
 > Task :app:compileDebugJavaWithJavac NO-SOURCE
-> Task :ownerprobe:bundleDebugClassesToRuntimeJar
-> Task :app:bundleDebugClassesToRuntimeJar
+> Task :ownerprobe:javaPreCompileDebugUnitTest FROM-CACHE
 > Task :app:bundleDebugClassesToCompileJar UP-TO-DATE
-> Task :ownerprobe:bundleDebugClassesToCompileJar UP-TO-DATE
-> Task :ownerprobe:compileDebugUnitTestKotlin NO-SOURCE
+> Task :app:bundleDebugClassesToRuntimeJar
 > Task :ownerprobe:compileDebugUnitTestJavaWithJavac NO-SOURCE
 > Task :ownerprobe:processDebugJavaRes UP-TO-DATE
 > Task :ownerprobe:processDebugUnitTestJavaRes NO-SOURCE
@@ -364,7 +365,7 @@ SqliteRecoveryEngineTest > secure_delete database yields no rows and says so FAI
 22 tests completed, 1 failed
 
 > Task :app:testDebugUnitTest FAILED
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798210611239.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run_4-1798211230794.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/DR-RESTORE/DR-RESTORE/build/reports/problems/problems-report.html
 
@@ -383,6 +384,6 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 34s
+BUILD FAILED in 32s
 41 actionable tasks: 5 executed, 2 from cache, 34 up-to-date
 ```
