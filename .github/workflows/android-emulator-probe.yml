@@ -43,6 +43,8 @@ jobs:
           sudo udevadm trigger --name-match=kvm
           ls -l /dev/kvm | tee -a "$LOG" || true
 
+          sudo apt-get update -qq || true
+          sudo apt-get install -y -qq libpulse0 libnss3 libglu1-mesa libxcb1 libxcomposite1 libxcursor1 libxi6 libxtst6 >/dev/null 2>&1 || true
           SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
           echo "SDK=$SDK" | tee -a "$LOG"
           SDKMGR=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
@@ -52,9 +54,13 @@ jobs:
           "$SDKMGR" "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" 2>&1 | tail -20 | tee -a "$LOG" || true
 
           echo "== creating avd ==" | tee -a "$LOG"
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
           echo no | "$SDK"/cmdline-tools/*/bin/avdmanager create avd -n probe34 \
             -k "system-images;android-34;google_apis;x86_64" -d pixel_5 --force 2>&1 | tail -10 | tee -a "$LOG" || true
 
+          "$SDK"/cmdline-tools/*/bin/avdmanager list avd 2>&1 | tail -12 | tee -a "$LOG" || true
+          ls -la "$ANDROID_AVD_HOME" | tee -a "$LOG" || true
           echo "== starting emulator ==" | tee -a "$LOG"
           "$SDK"/emulator/emulator -version 2>&1 | head -3 | tee -a "$LOG" || true
           nohup "$SDK"/emulator/emulator -avd probe34 -no-window -no-audio -no-boot-anim \
