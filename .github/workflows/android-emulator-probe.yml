@@ -14,7 +14,9 @@ jobs:
   emulator-probe:
     if: ${{ !contains(github.event.head_commit.message, '[ci skip]') }}
     runs-on: ubuntu-latest
-    timeout-minutes: 50
+    timeout-minutes: 60
+    env:
+      LOG: /tmp/emulator-run.log
     steps:
       - uses: actions/checkout@v4
 
@@ -25,33 +27,69 @@ jobs:
 
       - uses: gradle/actions/setup-gradle@v4
 
-      - name: Enable KVM
+      - name: Probe on a manually booted emulator
         run: |
+          set -x
+          : > "$LOG"
+          echo "== environment ==" | tee -a "$LOG"
+          echo "ANDROID_HOME=$ANDROID_HOME ANDROID_SDK_ROOT=$ANDROID_SDK_ROOT" | tee -a "$LOG"
+          ls -l /dev/kvm | tee -a "$LOG" || true
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
           sudo udevadm control --reload-rules
           sudo udevadm trigger --name-match=kvm
+          ls -l /dev/kvm | tee -a "$LOG" || true
 
-      - name: Run probe on emulator
-        uses: reactivecircus/android-emulator-runner@v2
-        with:
-          api-level: 35
-          target: google_apis
-          arch: x86_64
-          disable-animations: true
-          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: |
-            set -x
-            ./gradlew --no-daemon installDebug
-            adb shell pm grant com.drrestore.app android.permission.READ_MEDIA_IMAGES || true
-            adb shell pm grant com.drrestore.app android.permission.READ_MEDIA_VIDEO || true
-            adb shell pm grant com.drrestore.app android.permission.READ_MEDIA_AUDIO || true
-            adb shell appops set com.drrestore.app MANAGE_EXTERNAL_STORAGE allow || true
-            adb shell appops get com.drrestore.app MANAGE_EXTERNAL_STORAGE || true
-            ./gradlew --no-daemon connectedDebugAndroidTest \
-              -Pandroid.testInstrumentationRunnerArguments.class=com.drrestore.app.SeedAndProbeTest 2>&1 | tee /tmp/probe.log || true
-            adb exec-out run-as com.drrestore.app cat files/probe-report.txt > /tmp/probe-report.txt 2>/dev/null || true
-            adb logcat -d -s DRRestoreProbe:I TestRunner:I > /tmp/logcat.txt || true
-            ls -l /tmp/probe-report.txt /tmp/logcat.txt || true
+          SDK="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          echo "SDK=$SDK" | tee -a "$LOG"
+          SDKMGR=$(ls "$SDK"/cmdline-tools/*/bin/sdkmanager 2>/dev/null | head -1)
+          echo "SDKMGR=$SDKMGR" | tee -a "$LOG"
+          yes | "$SDKMGR" --licenses >/dev/null 2>&1 || true
+          echo "== installing system image ==" | tee -a "$LOG"
+          "$SDKMGR" "platform-tools" "emulator" "system-images;android-34;google_apis;x86_64" 2>&1 | tail -20 | tee -a "$LOG" || true
+
+          echo "== creating avd ==" | tee -a "$LOG"
+          echo no | "$SDK"/cmdline-tools/*/bin/avdmanager create avd -n probe34 \
+            -k "system-images;android-34;google_apis;x86_64" -d pixel_5 --force 2>&1 | tail -10 | tee -a "$LOG" || true
+
+          echo "== starting emulator ==" | tee -a "$LOG"
+          nohup "$SDK"/emulator/emulator -avd probe34 -no-window -no-audio -no-boot-anim \
+            -no-snapshot -gpu swiftshader_indirect -camera-back none -netdelay none -netspeed full \
+            > /tmp/emulator-stdout.log 2>&1 &
+          export PATH="$SDK/platform-tools:$PATH"
+          adb start-server
+          adb wait-for-device
+          booted=""
+          for i in $(seq 1 100); do
+            b=$(adb shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')
+            if [ "$b" = "1" ]; then booted="yes"; echo "booted after $((i*3))s" | tee -a "$LOG"; break; fi
+            sleep 3
+          done
+          if [ -z "$booted" ]; then
+            echo "EMULATOR DID NOT BOOT" | tee -a "$LOG"
+            tail -60 /tmp/emulator-stdout.log | tee -a "$LOG" || true
+            adb devices | tee -a "$LOG"
+            exit 1
+          fi
+          adb shell getprop ro.build.version.sdk | tee -a "$LOG"
+          adb shell getprop ro.product.manufacturer | tee -a "$LOG"
+
+          echo "== installing app ==" | tee -a "$LOG"
+          ./gradlew --no-daemon installDebug 2>&1 | tail -15 | tee -a "$LOG"
+          adb shell pm grant com.drrestore.app android.permission.READ_MEDIA_IMAGES || true
+          adb shell pm grant com.drrestore.app android.permission.READ_MEDIA_VIDEO || true
+          adb shell pm grant com.drrestore.app android.permission.READ_MEDIA_AUDIO || true
+          adb shell appops set com.drrestore.app MANAGE_EXTERNAL_STORAGE allow || true
+          adb shell appops get com.drrestore.app MANAGE_EXTERNAL_STORAGE | tee -a "$LOG" || true
+
+          echo "== running instrumented probe ==" | tee -a "$LOG"
+          ./gradlew --no-daemon connectedDebugAndroidTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.drrestore.app.SeedAndProbeTest \
+            2>&1 | tail -60 | tee -a "$LOG" || true
+
+          echo "== pulling report ==" | tee -a "$LOG"
+          adb exec-out run-as com.drrestore.app cat files/probe-report.txt > /tmp/probe-report.txt 2>/dev/null || true
+          wc -c /tmp/probe-report.txt | tee -a "$LOG" || true
+          adb logcat -d -s DRRestoreProbe:I TestRunner:I > /tmp/logcat.txt || true
 
       - name: Publish probe output
         if: always()
@@ -64,28 +102,25 @@ jobs:
             echo "- run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo "- commit: \`$GITHUB_SHA\`"
             echo
-            echo "## Probe report (from the app, files/probe-report.txt)"
+            echo "## Probe report (pulled from the app)"
             echo '```'
             cat /tmp/probe-report.txt 2>/dev/null || echo "(no report file produced)"
             echo '```'
-            echo "## Instrumentation log (logcat)"
+            echo "## Instrumentation logcat"
             echo '```'
-            grep -E "DRRestoreProbe|TestRunner" /tmp/logcat.txt 2>/dev/null | tail -200 || echo "(no logcat)"
+            grep -E "DRRestoreProbe|TestRunner" /tmp/logcat.txt 2>/dev/null | tail -250 || echo "(no logcat)"
             echo '```'
-            echo "## Gradle output (tail)"
+            echo "## Emulator setup + gradle output"
             echo '```'
-            tail -60 /tmp/probe.log 2>/dev/null || echo "(no gradle log)"
+            tail -250 /tmp/emulator-run.log 2>/dev/null || echo "(no setup log)"
             echo '```'
           } > ci/emulator-probe.log
           wc -c ci/emulator-probe.log
           git config user.name "ci-bot"
           git config user.email "ci@users.noreply.github.com"
           git add ci/emulator-probe.log
-          if git diff --cached --quiet; then
-            echo "no change to publish"
-            exit 0
-          fi
+          if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "ci: emulator probe output [ci skip]"
           git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
-          git push || echo "push failed; log stays in the workflow run"
+          git push || echo "push failed"
           exit 0
