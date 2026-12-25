@@ -46,6 +46,22 @@ jobs:
           set -o pipefail
           ./gradlew --no-daemon testDebugUnitTest 2>&1 | tee -a /tmp/build.log
 
+      - name: Summarize unit tests
+        if: always()
+        run: |
+          python3 - > /tmp/tests.txt <<'PY'
+          import glob, xml.etree.ElementTree as ET
+          total = failed = 0
+          for path in sorted(glob.glob("app/build/test-results/testDebugUnitTest/*.xml")):
+              suite = ET.parse(path).getroot()
+              t = int(suite.get("tests", 0))
+              f = int(suite.get("failures", 0)) + int(suite.get("errors", 0))
+              total += t
+              failed += f
+              print("%s: %d tests, %d failed" % (suite.get("name"), t, f))
+          print("unit tests total: %d, failed: %d" % (total, failed))
+          PY
+
       - name: Write success proof
         if: success()
         run: |
@@ -59,6 +75,8 @@ jobs:
             echo
             echo '```'
             grep -E "BUILD SUCCESSFUL|Task :app:assembleDebug|Task :app:assembleDebugAndroidTest|Task :app:testDebugUnitTest|BUILD FAILED" /tmp/build.log || true
+            echo
+            cat /tmp/tests.txt 2>/dev/null || echo "unit test summary unavailable"
             echo
             ls -l app/build/outputs/apk/debug/
             sha256sum app/build/outputs/apk/debug/*.apk
