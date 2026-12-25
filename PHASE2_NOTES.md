@@ -12,11 +12,17 @@ asserted without a fixture that proves it.
 
 ## Build proof
 
-- commit: `18486ffaec9c545e1378c0f4b1fde912ad8d6e91`
-- CI run: <https://github.com/saturogojo777/DR-RESTORE/actions/runs/51804744273> — success
-- `:app:assembleDebug` BUILD SUCCESSFUL in 3m 26s, `:app:assembleDebugAndroidTest` in 37s,
-  `:app:testDebugUnitTest` in 27s (22 tests, 0 failures)
-- APK: 10,417,753 B, sha256 `5d5a0bd4738f679bd5fa35d7700082970829bf5f407c63de227bcb9216e37a1b`
+Engine commit `18486ff` — <https://github.com/saturogojo777/DR-RESTORE/actions/runs/51804744273>
+(success): `:app:assembleDebug` 3m 26s, `:app:assembleDebugAndroidTest` 37s,
+`:app:testDebugUnitTest` 27s, 22 tests / 0 failures, APK 10,417,753 B
+sha256 `5d5a0bd4738f679bd5fa35d7700082970829bf5f407c63de227bcb9216e37a1b`.
+
+This document — commit `ad66d1e` —
+<https://github.com/saturogojo777/DR-RESTORE/actions/runs/51805648421> (success):
+`:app:assembleDebug` 4m 3s, `:app:assembleDebugAndroidTest` 43s, `:app:testDebugUnitTest` 33s,
+APK 10,417,753 B sha256 `2de5c48cd9d91b408711893d75135113dde2237ea7297015f161dcc694b115a5`.
+(The APK hash changes between runs even for an identical tree, so both are listed rather than
+implying a reproducible build.)
 
 ## What "recovered" means
 
