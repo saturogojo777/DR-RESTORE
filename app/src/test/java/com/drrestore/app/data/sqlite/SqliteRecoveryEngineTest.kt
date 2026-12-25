@@ -147,8 +147,10 @@ class SqliteRecoveryEngineTest {
     fun `secure_delete database yields no rows and says so`() {
         val truth = truth("secure_delete.db")
         val result = run("secure_delete.db")
-        assertTrue("expected nothing recoverable, got ${bodies(result).take(10)} | ${describe(result)}",
-            result.records.isEmpty())
+        assertTrue(
+            "expected nothing recoverable, got ${result.records.take(3).map { r -> r.table + ":" + r.fields.joinToString(",") { it.column + "=" + it.value } }} | ${describe(result)}",
+            result.records.isEmpty(),
+        )
         assertTrue("secure_delete should be detected | ${describe(result)}", result.secureDeleteSuspected)
         assertFalse("note must explain the empty result | ${describe(result)}", result.note.isNullOrBlank())
     }
