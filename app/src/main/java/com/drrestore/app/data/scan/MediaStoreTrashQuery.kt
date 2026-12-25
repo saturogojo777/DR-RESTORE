@@ -49,14 +49,14 @@ class MediaStoreTrashQuery(
             .distinct()
 
         val modes = listOf(
-            ContentResolver.MATCH_ONLY to "MATCH_ONLY",
-            ContentResolver.MATCH_INCLUDE to "MATCH_INCLUDE",
+            MediaStore.MATCH_ONLY to "MATCH_ONLY",
+            MediaStore.MATCH_INCLUDE to "MATCH_INCLUDE",
         )
 
         val results = mutableListOf<MediaQueryResult>()
         for (volumeName in volumes) {
             for (collection in collectionsFor(volumeName)) {
-                for ((matchValue, matchLabel)) in modes) {
+                for ((matchValue, matchLabel) in modes) {
                     results += query(volumeName, collection, matchValue, matchLabel)
                 }
             }
@@ -67,7 +67,7 @@ class MediaStoreTrashQuery(
     private fun query(
         volumeName: String,
         collection: Collection,
-        matchValue: String,
+        matchValue: Int,
         matchLabel: String,
     ): MediaQueryResult {
         val projection = arrayOf(
@@ -78,7 +78,7 @@ class MediaStoreTrashQuery(
             MediaStore.MediaColumns.DATE_EXPIRES,
         )
         val args = Bundle().apply {
-            putString(MediaStore.QUERY_ARG_MATCH_TRASHED, matchValue)
+            putInt(MediaStore.QUERY_ARG_MATCH_TRASHED, matchValue)
             putInt(ContentResolver.QUERY_ARG_LIMIT, MAX_ROWS)
         }
 
