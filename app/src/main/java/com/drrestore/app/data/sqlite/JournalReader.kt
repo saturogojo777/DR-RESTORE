@@ -1,5 +1,7 @@
 package com.drrestore.app.data.sqlite
 
+import com.drrestore.app.domain.model.RecoverySource
+
 internal data class JournalResult(
     val rows: List<RawRecovery>,
     val candidatePages: Int,
