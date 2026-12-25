@@ -11,8 +11,17 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.material3.Tab
+import androidx.compose.material3.TabRow
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
@@ -20,6 +29,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.drrestore.app.ui.probe.ProbeScreen
 import com.drrestore.app.ui.probe.ProbeViewModel
+import com.drrestore.app.ui.recovery.RecoveryScreen
+import com.drrestore.app.ui.recovery.RecoveryViewModel
 import com.drrestore.app.ui.theme.DrRestoreTheme
 
 class MainActivity : ComponentActivity() {
@@ -27,10 +38,41 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         setContent {
             DrRestoreTheme {
-                ProbeRoute()
+                AppRoot()
             }
         }
     }
+}
+
+@Composable
+private fun AppRoot() {
+    var tab by rememberSaveable { mutableIntStateOf(0) }
+    Column(modifier = Modifier.fillMaxSize()) {
+        TabRow(selectedTabIndex = tab) {
+            Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Probe (Phase 1)") })
+            Tab(selected = tab == 1, onClick = { tab = 1 }, text = { Text("Recover (Phase 2)") })
+        }
+        when (tab) {
+            0 -> ProbeRoute()
+            else -> RecoveryRoute()
+        }
+    }
+}
+
+@Composable
+private fun RecoveryRoute() {
+    val context = LocalContext.current
+    val viewModel: RecoveryViewModel = viewModel(factory = RecoveryViewModel.factory(context))
+    val state by viewModel.state.collectAsStateWithLifecycle()
+
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshAccess() }
+
+    RecoveryScreen(
+        state = state,
+        onRefreshAccess = viewModel::refreshAccess,
+        onOpenAllFilesSettings = { openAllFilesSettings(context) },
+        onRunScan = viewModel::runScan,
+    )
 }
 
 @Composable

@@ -1,0 +1,227 @@
+package com.drrestore.app.ui.recovery
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.Button
+import androidx.compose.material3.Card
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.unit.dp
+import com.drrestore.app.domain.model.DatabaseRecovery
+import com.drrestore.app.domain.model.FileEvidence
+import com.drrestore.app.domain.model.RecoveredFile
+import com.drrestore.app.domain.model.RecoveryReport
+import com.drrestore.app.domain.model.RecoverySource
+
+/**
+ * One screen for both Phase 2 pipelines. Files and database rows are listed separately, each with the
+ * structure it was found in, so the strongest evidence (a journal page image) is never shown as if it
+ * were the same thing as a thumbnail cache hit.
+ */
+@Composable
+fun RecoveryScreen(
+    state: RecoveryUiState,
+    onRefreshAccess: () -> Unit,
+    onOpenAllFilesSettings: () -> Unit,
+    onRunScan: () -> Unit,
+) {
+    Surface(modifier = Modifier.fillMaxSize()) {
+        Column(
+            modifier = Modifier
+                .fillMaxSize()
+                .verticalScroll(rememberScrollState())
+                .padding(16.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text("Recovery scan", style = MaterialTheme.typography.headlineSmall)
+            Text(
+                "Read-only. Nothing on the device is moved, modified or deleted.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+
+            Card(modifier = Modifier.fillMaxWidth()) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text("Access", style = MaterialTheme.typography.titleSmall)
+                    Text(state.access.summary(), style = MaterialTheme.typography.bodySmall)
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        OutlinedButton(onClick = { onRefreshAccess(); onOpenAllFilesSettings() }) {
+                            Text("All-files settings")
+                        }
+                        OutlinedButton(onClick = onRefreshAccess) { Text("Refresh") }
+                    }
+                }
+            }
+
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                Button(onClick = onRunScan, enabled = !state.running) {
+                    Text(if (state.report == null) "Run scan" else "Scan again")
+                }
+                if (state.running) {
+                    CircularProgressIndicator(modifier = Modifier.size(20.dp), strokeWidth = 2.dp)
+                    Text("walking storage…", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+
+            state.error?.let { error ->
+                Card(modifier = Modifier.fillMaxWidth()) {
+                    Text(
+                        "Scan failed: $error",
+                        color = MaterialTheme.colorScheme.error,
+                        modifier = Modifier.padding(12.dp),
+                    )
+                }
+            }
+
+            state.report?.let { report -> ReportBody(report) }
+        }
+    }
+}
+
+@Composable
+private fun ReportBody(report: RecoveryReport) {
+    val files = report.files
+    val databases = report.databases
+
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+            Text("Summary", style = MaterialTheme.typography.titleSmall)
+            Text("files: ${report.recoveredFileCount} (evidence on disk)", style = MaterialTheme.typography.bodySmall)
+            Text("database rows: ${report.databaseRowCount} (proved absent from a live b-tree)",
+                style = MaterialTheme.typography.bodySmall)
+            Text("volumes readable: ${files.readableVolumes}/${files.stats.size}, denied dirs: ${files.deniedDirectories}",
+                style = MaterialTheme.typography.bodySmall)
+            Text("databases read: ${databases.recovered.size}, skipped: ${databases.skipped.size}",
+                style = MaterialTheme.typography.bodySmall)
+            Text("took ${report.durationMs} ms", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+
+    if (report.isEmpty) {
+        Card(modifier = Modifier.fillMaxWidth()) {
+            Text(
+                "Nothing was found. That can mean the device is clean, or that access is missing, or that " +
+                    "the databases were already vacuumed / secure-deleted — the notes below say which.",
+                modifier = Modifier.padding(12.dp),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+    }
+
+    if (files.files.isNotEmpty()) {
+        Text("Files (${files.files.size})", style = MaterialTheme.typography.titleMedium)
+        for (evidence in FileEvidence.values()) {
+            val group = files.files.filter { it.evidence == evidence }
+            if (group.isEmpty()) continue
+            Text(
+                "${evidence.label()} — ${group.size}",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            group.take(MAX_ROWS).forEach { file -> FileRow(file) }
+            if (group.size > MAX_ROWS) {
+                Text("… ${group.size - MAX_ROWS} more", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+    }
+
+    if (databases.recovered.isNotEmpty()) {
+        HorizontalDivider()
+        Text("Databases (${databases.recovered.size})", style = MaterialTheme.typography.titleMedium)
+        databases.recovered.forEach { database -> DatabaseBlock(database) }
+    }
+
+    if (databases.skipped.isNotEmpty()) {
+        Text("Skipped databases", style = MaterialTheme.typography.titleSmall)
+        databases.skipped.take(MAX_ROWS).forEach { skipped ->
+            Text("${skipped.path} — ${skipped.reason}", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+
+    if (report.notes.isNotEmpty()) {
+        HorizontalDivider()
+        Text("What limits this result", style = MaterialTheme.typography.titleSmall)
+        report.notes.forEach { note ->
+            Text("• $note", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+@Composable
+private fun FileRow(file: RecoveredFile) {
+    Column(modifier = Modifier.padding(vertical = 2.dp)) {
+        Text(file.name, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            "${file.sizeBytes} B · ${file.path}",
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+        )
+        file.expiresAtEpochSeconds?.let { expiry ->
+            Text("trash expiry epoch: $expiry s", style = MaterialTheme.typography.labelSmall)
+        }
+    }
+}
+
+@Composable
+private fun DatabaseBlock(database: DatabaseRecovery) {
+    val result = database.result
+    Column(modifier = Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+        Text(database.target.path, style = MaterialTheme.typography.bodyMedium, fontFamily = FontFamily.Monospace)
+        Text(
+            "tables=${result.tablesFound} live rows=${result.liveRowCount} recovered=${result.records.size} " +
+                "pages=${result.pageCount} wal=${result.walValidFrames}/${result.walFrames} " +
+                "journal=${result.journalValidPages} pages",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (result.secureDeleteSuspected) {
+            Text("secure_delete suspected — freed bytes are zeroed", style = MaterialTheme.typography.labelSmall)
+        }
+        for (source in RecoverySource.values()) {
+            val count = result.acceptedBySource[source] ?: 0
+            if (count == 0) continue
+            Text("${source.label()} — $count", style = MaterialTheme.typography.labelSmall)
+        }
+        result.records.take(MAX_ROWS).forEach { record ->
+            Text(
+                "${record.table}: ${record.summary}  [${record.source.label()}]",
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (result.records.size > MAX_ROWS) {
+            Text("… ${result.records.size - MAX_ROWS} more rows", style = MaterialTheme.typography.bodySmall)
+        }
+    }
+}
+
+private fun FileEvidence.label(): String = when (this) {
+    FileEvidence.TRASH_NAME -> "MediaStore trash name (.trashed-*)"
+    FileEvidence.PENDING_NAME -> "MediaStore pending name (.pending-*)"
+    FileEvidence.THUMBNAIL_CACHE -> "thumbnail cache"
+    FileEvidence.HIDDEN_FOLDER -> "hidden folder"
+    FileEvidence.OEM_TRASH_BIN -> "OEM trash bin"
+}
+
+private fun RecoverySource.label(): String = when (this) {
+    RecoverySource.FREE_BLOCK -> "freeblock"
+    RecoverySource.PAGE_SLACK -> "page slack"
+    RecoverySource.PAGE_CARVE -> "page carve"
+    RecoverySource.FILE_CARVE -> "file carve"
+    RecoverySource.FREELIST_PAGE -> "freelist page"
+    RecoverySource.WAL_FRAME -> "WAL frame"
+    RecoverySource.JOURNAL_PAGE -> "journal page"
+}
+
+private const val MAX_ROWS = 25

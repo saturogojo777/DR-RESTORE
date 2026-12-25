@@ -4,17 +4,22 @@ import android.content.Context
 import android.os.Build
 import com.drrestore.app.data.permission.StorageAccessChecker
 import com.drrestore.app.data.recovery.ProbeReportStore
+import com.drrestore.app.data.sqlite.DatabaseRecoveryRepositoryImpl
 import com.drrestore.app.data.sqlite.FileSqliteRecoveryRepository
+import com.drrestore.app.data.scan.FileRecoveryRepositoryImpl
 import com.drrestore.app.data.scan.FilesystemTrashScanner
 import com.drrestore.app.data.scan.MediaStoreTrashQuery
 import com.drrestore.app.data.scan.TrashProbeRepositoryImpl
 import com.drrestore.app.data.scan.VolumeEnumerator
+import com.drrestore.app.domain.repository.DatabaseRecoveryRepository
+import com.drrestore.app.domain.repository.FileRecoveryRepository
 import com.drrestore.app.domain.repository.PermissionRepository
 import com.drrestore.app.domain.repository.ProbeReportRepository
 import com.drrestore.app.domain.repository.SqliteRecoveryRepository
 import com.drrestore.app.domain.repository.TrashProbeRepository
 import com.drrestore.app.domain.usecase.ExportProbeReportUseCase
 import com.drrestore.app.domain.usecase.RunPhase1ProbeUseCase
+import com.drrestore.app.domain.usecase.RunRecoveryScanUseCase
 
 /**
  * Manual DI for Phase 1 (no Hilt yet — one screen, three collaborators).
@@ -54,6 +59,27 @@ object ServiceLocator {
 
     /** Phase 2: read-only SQLite recovery (freelist, freeblocks, WAL, hot journal). */
     fun sqliteRecoveryRepository(): SqliteRecoveryRepository = FileSqliteRecoveryRepository()
+
+    /** Phase 2: file-level evidence — trash names, OEM bins, thumbnail caches, hidden folders. */
+    fun fileRecoveryRepository(context: Context): FileRecoveryRepository {
+        val appContext = context.applicationContext
+        return FileRecoveryRepositoryImpl(VolumeEnumerator(appContext))
+    }
+
+    /** Phase 2: databases found on shared storage, read with the recovery engine. */
+    fun databaseRecoveryRepository(context: Context): DatabaseRecoveryRepository {
+        val appContext = context.applicationContext
+        return DatabaseRecoveryRepositoryImpl(VolumeEnumerator(appContext))
+    }
+
+    fun runRecoveryScanUseCase(context: Context): RunRecoveryScanUseCase {
+        val appContext = context.applicationContext
+        return RunRecoveryScanUseCase(
+            fileRecoveryRepository = fileRecoveryRepository(appContext),
+            databaseRecoveryRepository = databaseRecoveryRepository(appContext),
+            permissionRepository = permissionRepository(appContext),
+        )
+    }
 
     private fun appVersion(context: Context): String = runCatching {
         val info = context.packageManager.getPackageInfo(context.packageName, 0)

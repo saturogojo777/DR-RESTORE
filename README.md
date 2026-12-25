@@ -13,7 +13,7 @@ out of scope for now (decided before Phase 1).
 | 0 | Research: prior art, SQLite/WAL/journal recovery, JPEG + EXIF-thumbnail carving, MediaStore trash | done — [`RESEARCH.md`](RESEARCH.md) |
 | 1 | Project skeleton + clean-arch layers + on-device probe for RESEARCH §5 Q1/Q2 | done — [`PHASE1_FINDINGS.md`](PHASE1_FINDINGS.md) |
 | 2 | SQLite recovery engine: freelist, freeblocks/page slack, superseded WAL frames, hot journal — measured on ground-truth fixtures | engine + tests done — [`PHASE2_NOTES.md`](PHASE2_NOTES.md) |
-| 2b | File-level pipelines (trash scan, hidden folders, thumbnail caches) joined to one result list + UI | not started |
+| 2b | File-level pipelines (trash names, OEM bins, thumbnail caches, hidden folders) + DB discovery joined into one report, shown in a Recover tab | done — see [`PHASE2_NOTES.md`](PHASE2_NOTES.md#phase-2b--file-pipelines-and-the-recover-screen) |
 
 ## Build
 

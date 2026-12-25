@@ -147,3 +147,49 @@ reported as recovered.
 3. Streaming and a scan budget for databases above ~100 MB; overflow-chain following for long rows.
 4. A confidence per row (page image > freeblock chain > raw carve) so the UI can rank results instead
    of presenting everything as equally proven.
+
+## Phase 2b — file pipelines and the Recover screen
+
+Phase 2b joins the file-level evidence to the engine and puts both behind one screen. It is the part
+that turns "the algorithm works on fixtures" into "the app runs it against this phone".
+
+### What it does
+
+- **`FileRecoveryScanner`** (`data/scan/`) walks every readable shared-storage volume and classifies
+  what it finds from the path alone, with the same naming rule AOSP's `FileUtils` uses:
+
+  | evidence | how it is recognised |
+  |---|---|
+  | MediaStore trash (30-day bin) | file name matches `.trashed-<expiry>-<name>` |
+  | MediaStore pending (7-day window) | file name matches `.pending-<expiry>-<name>` |
+  | thumbnail cache | any ancestor directory is `.thumbnails`, `.thumbs`, `thumb`, … |
+  | OEM trash bin | any ancestor directory is `.Trash`, `LOST.DIR`, `.trashBin`, `recycle`, … |
+  | hidden folder | any ancestor directory name starts with `.` (`.statuses`, `.Shared`, …) |
+
+  Live user media is **not** reported: a photo in `DCIM/Camera` is not evidence of a deletion.
+  `Android/data` and `Android/obb` are skipped (unreadable even with `MANAGE_EXTERNAL_STORAGE`), the
+  walk is capped at 150k entries / 25 s / depth 14, and a run that hits the cap says so instead of
+  pretending the storage was empty. Denied directories are counted and surfaced.
+- **`DatabaseDiscovery`** (`data/sqlite/`) finds `*.db`, `*.sqlite`, `*.sqlite3`, `*.db3` on shared
+  storage, picks up their `-wal` / `-journal` siblings, and skips empties, unreadable files, anything
+  over 32 MB and anything past the sixth database — each with the reason recorded.
+- **`RunRecoveryScanUseCase`** runs both pipelines and returns one `RecoveryReport` with the two
+  result lists kept separate, plus the notes that explain a thin result (no All-files access, denied
+  directories, budget hit, no readable database, `secure_delete` detected, journals present).
+- **Recover tab** in the app (`ui/recovery/`) shows the access summary, the counts per evidence type
+  and per engine layer, the recovered rows with their source label, the skipped databases with
+  reasons, and the notes. Nothing is labelled "recovered" without its source next to it.
+
+### Honest limits of this part
+
+- **SMS/MMS databases are still out of reach.** `mmssms.db` lives in
+  `/data/data/com.android.providers.telephony/databases/`, which no non-root app can read. What this
+  pipeline *can* read is what other apps keep on shared storage — WhatsApp's `Databases/` folder under
+  `Android/media` being the important one. WhatsApp message rows therefore need that folder to exist
+  on the device; if it does not, the report says "no readable SQLite database" rather than staying silent.
+- **The screen has not been run on a device yet.** CI builds it (`assembleDebug` +
+  `assembleDebugAndroidTest`) and the classification, discovery and note logic are covered by JVM
+  tests, but there is still no physical-device evidence in this repository, and no screenshot of the
+  tab. That remains the Phase 3 opening task.
+- **The file walk is breadth-first with a time budget**, so on a full 128 GB phone it may stop before
+  reaching an OEM bin in a deep path. The budget flag is shown in the UI when that happens.
