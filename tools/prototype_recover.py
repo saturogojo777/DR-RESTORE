@@ -10,6 +10,7 @@ import json
 import os
 import re
 import struct
+import time
 
 FIX = os.path.join("app", "src", "test", "resources", "sqlite")
 
@@ -319,7 +320,7 @@ def _candidates(buf, off, want):
     # header-size byte and - when the rowid needs two bytes - the first serial type as well. A
     # lost leading type is reconstructed as NULL, which is exactly what an INTEGER PRIMARY KEY
     # alias stores in the record.
-    for dropped in range(0, 3):
+    for dropped in range(0, 2):     # 1 covers the 4-byte freeblock header; 2 produced only noise
         count = want - dropped
         if count < 1:
             continue
@@ -336,7 +337,24 @@ def _candidates(buf, off, want):
         yield [0] * dropped + types, pos, ("RESYNC" if dropped == 0 else f"RESYNC_NULL{dropped}")
 
 
-def carve_records(buf, start, end, tables, encoding):
+def live_cell_intervals(page, usable, page_no):
+    """Byte ranges occupied by live cells. A record carved from *inside* a live cell is an artifact
+    of an older page generation, not a deleted row, so those offsets are skipped."""
+    h = btree_header(page, page_no)
+    out = []
+    for off in h["pointer_array"]:
+        try:
+            payload_len, n1 = read_varint(page, off)
+            rowid, n2 = read_varint(page, off + n1)
+        except Exception:
+            continue
+        max_local = usable - 35
+        local = payload_len if payload_len <= max_local else max_local
+        out.append((off, off + n1 + n2 + local))
+    return out
+
+
+def carve_records(buf, start, end, tables, encoding, blocked=()):
     """Record-level carving for cells whose framing bytes are damaged or absent.
 
     Two readings are tried per offset (see _candidates). A candidate is accepted only when the
@@ -344,7 +362,10 @@ def carve_records(buf, start, end, tables, encoding):
     text value is printable — the structure of the record itself is the only evidence used.
     """
     out, seen = [], set()
+    blocked_ranges = list(blocked)
     for off in range(start, max(start, end)):
+        if any(lo < off < hi for lo, hi in blocked_ranges):
+            continue
         for table, meta in tables.items():
             for types, data_pos, mode in _candidates(buf, off, len(meta["columns"])):
                 try:
@@ -695,8 +716,9 @@ def carve_file(db, tables):
             continue
         h = btree_header(p, no)
         skip = set(h["pointer_array"]) if h["type"] in (10, 13) else set()
+        blocked = live_cell_intervals(p, db.usable, no) if h["type"] in (10, 13) else []
         out += [{**r, "source": "FILE_CARVE", "page": no}
-                for r in carve_records(p, h["base"], db.usable, tables, db.encoding)
+                for r in carve_records(p, h["base"], db.usable, tables, db.encoding, blocked)
                 if r["offset"] not in skip]
     return out
 
@@ -744,28 +766,33 @@ def body_of(row):
 
 def main():
     truth = json.load(open(os.path.join(FIX, "ground_truth.json")))
-    print(f"{'fixture':18s} {'deleted':>7s} {'found':>6s} {'recall':>7s} {'false':>6s}  sources")
+    print(f"{'fixture':18s} {'del':>4s} {'found':>5s} {'recall':>7s} {'false':>5s} {'unscored':>8s}  per-layer deleted rows")
     for fixture in truth["fixtures"]:
         path = os.path.join(FIX, fixture["file"])
+        started = time.time()
         live, recovered, stats = recover(path)
+        elapsed = (time.time() - started) * 1000
         deleted = set(fixture["deleted"])
         live_bodies = set(fixture["live"])
-        found, false_claims, sources = set(), set(), {}
+        found, false_claims, unscored = set(), set(), 0
+        per_layer = {}
         for row in recovered:
             body = body_of(row)
             if not body:
+                unscored += 1
                 continue
-            sources[row["source"]] = sources.get(row["source"], 0) + 1
             if body in deleted:
                 found.add(body)
+                per_layer.setdefault(row["source"], set()).add(body)
             elif body in live_bodies:
                 false_claims.add(body)
         recall = len(found) / max(1, len(deleted))
-        print(f"{fixture['file']:18s} {len(deleted):7d} {len(found):6d} {recall:7.1%} "
-              f"{len(false_claims):6d}  {sources}")
+        layers = " ".join(f"{k}={len(v)}" for k, v in sorted(per_layer.items()))
+        print(f"{fixture['file']:18s} {len(deleted):4d} {len(found):5d} {recall:7.1%} "
+              f"{len(false_claims):5d} {unscored:8d}  {layers}")
         if false_claims:
             print("    false 'deleted' claims:", sorted(false_claims)[:5])
-        print(f"    stats: {stats}")
+        print(f"    {elapsed:.0f} ms  stats: {stats}")
 
 
 if __name__ == "__main__":

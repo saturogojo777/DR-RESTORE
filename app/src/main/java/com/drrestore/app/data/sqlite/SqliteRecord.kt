@@ -212,7 +212,10 @@ internal fun carveCandidates(buf: ByteArray, offset: Int, columnCount: Int): Lis
         }
     }
     // RESYNC family: types start at the offset, leading types reconstructed as NULL.
-    for (dropped in 0..2) {
+    // Only one dropped type is needed: a freeblock header is exactly four bytes, which eats the
+    // length varint, the rowid varint, the header-size byte and the first (NULL) serial type.
+    // Dropping two types as well produced nothing but truncated fragments, so it is not attempted.
+    for (dropped in 0..1) {
         val count = columnCount - dropped
         if (count < 1) continue
         val types = ArrayList<Long>(count)

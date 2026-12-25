@@ -67,11 +67,13 @@ internal object PageCarver {
         end: Int,
         tables: List<TableMeta>,
         charset: Charset,
+        blocked: List<IntRange> = emptyList(),
     ): List<RawRecovery> {
         if (end <= start) return emptyList()
         val out = mutableListOf<RawRecovery>()
         val seen = HashSet<String>()
         for (offset in start until minOf(end, page.size)) {
+            if (blocked.any { offset > it.first && offset < it.last }) continue
             for (table in tables) {
                 for (candidate in carveCandidates(page, offset, table.columnCount)) {
                     val decoded = SqliteRecord.decodeValues(candidate.types, page, candidate.dataStart, charset) ?: continue
@@ -114,7 +116,8 @@ internal object PageCarver {
                 out += scanFramed(page, header.contentStart, image.usableBytes, image.usableBytes,
                     tables, image.charset, live)
                     .map { it.copy(source = RecoverySource.PAGE_CARVE, page = pageNumber) }
-                out += carveRecords(page, header.contentStart, image.usableBytes, tables, image.charset)
+                val blocked = liveCellIntervals(page, image.usableBytes, pageNumber)
+                out += carveRecords(page, header.contentStart, image.usableBytes, tables, image.charset, blocked)
                     .map { it.copy(page = pageNumber) }
             }
         }
@@ -158,7 +161,8 @@ internal object PageCarver {
             if (page.size < 8) continue
             val header = btreeHeader(page, pageNumber)
             val skip = if (header.isTableLeaf) header.cellPointers.toSet() else emptySet()
-            val carved = carveRecords(page, header.base, image.usableBytes, tables, image.charset)
+            val blocked = if (header.isTableLeaf) liveCellIntervals(page, image.usableBytes, pageNumber) else emptyList()
+            val carved = carveRecords(page, header.base, image.usableBytes, tables, image.charset, blocked)
             for (row in carved) {
                 if (row.values.isEmpty()) continue
                 out += row.copy(source = RecoverySource.FILE_CARVE, page = pageNumber)
@@ -168,6 +172,25 @@ internal object PageCarver {
                     tables, image.charset, skip)
                     .map { it.copy(source = RecoverySource.FILE_CARVE, page = pageNumber) }
             }
+        }
+        return out
+    }
+
+    /**
+     * Byte ranges occupied by live cells. A record carved from *inside* a live cell belongs to an
+     * older generation of the page, so those offsets are skipped instead of being reported.
+     */
+    fun liveCellIntervals(page: ByteArray, usableBytes: Int, pageNumber: Int): List<IntRange> {
+        val header = btreeHeader(page, pageNumber)
+        if (!header.isLeaf) return emptyList()
+        val maxLocal = usableBytes - 35
+        val out = mutableListOf<IntRange>()
+        for (cell in header.cellPointers) {
+            val payloadLength = page.readVarint(cell) ?: continue
+            val rowid = page.readVarint(cell + payloadLength.bytes) ?: continue
+            val local = if (payloadLength.value <= maxLocal) payloadLength.value.toInt() else maxLocal
+            val end = cell + payloadLength.bytes + rowid.bytes + local
+            if (end > cell) out.add(cell until end)
         }
         return out
     }
