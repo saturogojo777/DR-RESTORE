@@ -247,8 +247,10 @@ class ImageCarver {
         if (!little && !big) return null
         val magic = read16(bytes, tiff + 2, little)
         if (magic != 42) return null
-        var ifdOffset = read32(bytes, tiff + 4, little)
-        if (ifdOffset <= 0 || tiff + ifdOffset + 2 > end) return null
+        val firstIfd = read32(bytes, tiff + 4, little)
+        if (firstIfd <= 0 || firstIfd > Int.MAX_VALUE) return null
+        var ifdOffset = firstIfd.toInt()
+        if (tiff + ifdOffset + 2 > end) return null
 
         // walk IFD0 → IFD1; the thumbnail lives in IFD1
         repeat(2) { level ->
@@ -279,8 +281,8 @@ class ImageCarver {
                 return candidate
             }
             val next = read32(bytes, entriesStart + count * 12, little)
-            if (next <= 0 || next == ifdOffset) return null
-            ifdOffset = next
+            if (next <= 0 || next > Int.MAX_VALUE || next.toInt() == ifdOffset) return null
+            ifdOffset = next.toInt()
         }
         return null
     }
