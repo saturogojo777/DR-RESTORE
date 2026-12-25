@@ -686,7 +686,7 @@ def recover(db_path, wal_path=None, journal_path=None):
             continue                                  # identical row still present: still live
         if row["rowid"] is not None and (row["table"], row["rowid"]) in live_keys:
             continue                                  # rowid occupied by a live row: still live
-        if row["rowid"] is None:
+        if row["source"] in ("PAGE_CARVE", "PAGE_CARVE_RESYNC", "FILE_CARVE", "FREE_BLOCK", "PAGE_SLACK"):
             texts = {v for v in row["values"] if isinstance(v, str) and len(v) >= 4}
             if texts & live_text_any:
                 continue                              # a text field is still present in a live row

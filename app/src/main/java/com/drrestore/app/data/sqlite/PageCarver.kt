@@ -167,11 +167,6 @@ internal object PageCarver {
                 if (row.values.isEmpty()) continue
                 out += row.copy(source = RecoverySource.FILE_CARVE, page = pageNumber)
             }
-            if (header.isTableLeaf) {
-                out += scanFramed(page, header.contentStart, image.usableBytes, image.usableBytes,
-                    tables, image.charset, skip)
-                    .map { it.copy(source = RecoverySource.FILE_CARVE, page = pageNumber) }
-            }
         }
         return out
     }

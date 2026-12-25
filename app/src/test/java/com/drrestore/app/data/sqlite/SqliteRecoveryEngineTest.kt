@@ -76,7 +76,7 @@ class SqliteRecoveryEngineTest {
     private fun assertNoFalseClaims(result: SqliteRecoveryResult, truth: Truth) {
         val context = describe(result)
         val names = bodies(result)
-        val falseClaims = names.filter { it in truth.live }
+        val falseClaims = names.filter { it in truth.live }.toSet()
         assertEquals("rows claimed as deleted but still live: ${falseClaims.take(10)} | $context",
             emptySet<String>(), falseClaims)
         val unknown = names - truth.deleted - truth.live

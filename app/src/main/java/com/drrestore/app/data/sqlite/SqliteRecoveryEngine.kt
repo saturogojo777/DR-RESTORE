@@ -156,7 +156,7 @@ class SqliteRecoveryEngine {
         for (row in recovered) {
             if (liveSignature(row) in liveSigs) continue
             if (row.rowid != null && (row.table to row.rowid) in liveKeys) continue
-            if (row.rowid == null) {
+            if (row.source in BYTE_CARVE_SOURCES) {
                 val texts = SqliteRecord.textsOf(row.values).filter { it.length >= 4 }
                 if (texts.any { it in liveText }) continue
             }
@@ -164,6 +164,16 @@ class SqliteRecoveryEngine {
             if (!out.containsKey(key)) out[key] = row
         }
         return out.values.toList()
+    }
+
+    private companion object {
+        /** Sources whose evidence is raw leftover bytes rather than a whole page image. */
+        val BYTE_CARVE_SOURCES = setOf(
+            RecoverySource.FREE_BLOCK,
+            RecoverySource.PAGE_SLACK,
+            RecoverySource.PAGE_CARVE,
+            RecoverySource.FILE_CARVE,
+        )
     }
 
     private fun liveSignature(row: RawRecovery): String = row.table + "\u0001" + SqliteRecord.signature(row.values)
