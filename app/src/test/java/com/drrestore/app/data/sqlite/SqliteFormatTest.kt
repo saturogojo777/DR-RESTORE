@@ -49,7 +49,7 @@ class SqliteFormatTest {
         val page = ByteArray(1024)
         page[100] = SqliteFormat.PAGE_LEAF_TABLE.toByte()
         page[103] = 0
-        page[104] = 2
+        page[104] = 1
         page[108] = 0x03
         page[109] = 0x00.toByte()
         val header = btreeHeader(page, 1)

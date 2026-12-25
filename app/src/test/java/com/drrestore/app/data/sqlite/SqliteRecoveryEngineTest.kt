@@ -57,12 +57,31 @@ class SqliteRecoveryEngineTest {
         result.records.mapNotNull { record -> record.fields.mapNotNull { it.value }.firstOrNull { bodyPattern.matches(it) } }
             .toSet()
 
+    private fun describe(result: SqliteRecoveryResult): String = buildString {
+        append("live=").append(result.liveRowCount)
+        append(" tables=").append(result.tablesFound)
+        append(" pageSize=").append(result.pageSize)
+        append(" pages=").append(result.pageCount)
+        append(" records=").append(result.records.size)
+        append(" bySource=").append(result.acceptedBySource)
+        append(" wal=").append(result.walValidFrames).append("/").append(result.walFrames)
+        append(" walHistorical=").append(result.walHistoricalFrames)
+        append(" journalValid=").append(result.journalValidPages)
+        append(" journalSections=").append(result.journalSections)
+        append(" journalMagic=").append(result.journalHeaderMagic)
+        append(" zeroRatio=").append(result.freedZeroRatio)
+        append(" note=").append(result.note)
+    }
+
     private fun assertNoFalseClaims(result: SqliteRecoveryResult, truth: Truth) {
-        val bodies = bodies(result)
-        val falseClaims = bodies.filter { it in truth.live }
-        assertEquals("rows claimed as deleted but still live: $falseClaims", emptySet<String>(), falseClaims)
-        val unknown = bodies - truth.deleted - truth.live
-        assertEquals("rows that match no ground-truth row: $unknown", emptySet<String>(), unknown)
+        val context = describe(result)
+        val names = bodies(result)
+        val falseClaims = names.filter { it in truth.live }
+        assertEquals("rows claimed as deleted but still live: ${falseClaims.take(10)} | $context",
+            emptySet<String>(), falseClaims)
+        val unknown = names - truth.deleted - truth.live
+        assertEquals("rows that match no ground-truth row: ${unknown.take(10)} | $context",
+            emptySet<String>(), unknown)
     }
 
     @Test
@@ -71,8 +90,8 @@ class SqliteRecoveryEngineTest {
         val result = run("freeblocks.db")
         assertNoFalseClaims(result, truth)
         val recall = bodies(result).count { it in truth.deleted }.toDouble() / truth.deleted.size
-        assertTrue("recall was $recall", recall >= 1.0)
-        assertEquals(200, result.liveRowCount)
+        assertTrue("recall was $recall, want 1.0 | ${describe(result)}", recall >= 1.0)
+        assertEquals("live rows | ${describe(result)}", 200, result.liveRowCount)
         assertTrue(result.acceptedBySource.containsKey(RecoverySource.PAGE_CARVE) ||
             result.acceptedBySource.containsKey(RecoverySource.FREE_BLOCK))
     }
@@ -83,9 +102,10 @@ class SqliteRecoveryEngineTest {
         val result = run("freelist.db")
         assertNoFalseClaims(result, truth)
         val recall = bodies(result).count { it in truth.deleted }.toDouble() / truth.deleted.size
-        assertTrue("recall was $recall", recall >= 1.0)
-        assertTrue(result.acceptedBySource.containsKey(RecoverySource.FREELIST_PAGE))
-        assertEquals(5, result.liveRowCount)
+        assertTrue("recall was $recall, want 1.0 | ${describe(result)}", recall >= 1.0)
+        assertTrue("no FREELIST_PAGE source | ${describe(result)}",
+            result.acceptedBySource.containsKey(RecoverySource.FREELIST_PAGE))
+        assertEquals("live rows | ${describe(result)}", 5, result.liveRowCount)
     }
 
     @Test
@@ -94,11 +114,12 @@ class SqliteRecoveryEngineTest {
         val result = run("wal_history.db")
         assertNoFalseClaims(result, truth)
         val recall = bodies(result).count { it in truth.deleted }.toDouble() / truth.deleted.size
-        assertTrue("recall was $recall", recall >= 1.0)
-        assertEquals(18, result.walFrames)
-        assertEquals(18, result.walValidFrames)
-        assertEquals(10, result.walHistoricalFrames)
-        assertTrue(result.acceptedBySource.containsKey(RecoverySource.WAL_FRAME))
+        assertTrue("recall was $recall, want 1.0 | ${describe(result)}", recall >= 1.0)
+        assertEquals("wal frames | ${describe(result)}", 18, result.walFrames)
+        assertEquals("valid wal frames | ${describe(result)}", 18, result.walValidFrames)
+        assertEquals("historical wal frames | ${describe(result)}", 10, result.walHistoricalFrames)
+        assertTrue("no WAL_FRAME source | ${describe(result)}",
+            result.acceptedBySource.containsKey(RecoverySource.WAL_FRAME))
     }
 
     @Test
@@ -107,10 +128,11 @@ class SqliteRecoveryEngineTest {
         val result = run("journal_hot.db")
         assertNoFalseClaims(result, truth)
         val recall = bodies(result).count { it in truth.deleted }.toDouble() / truth.deleted.size
-        assertTrue("recall was $recall, expected at least 0.7", recall >= 0.7)
-        assertTrue("journal sections were ${result.journalSections}", result.journalSections >= 2)
-        assertTrue("valid journal pages were ${result.journalValidPages}", result.journalValidPages >= 5)
-        assertTrue(result.acceptedBySource.containsKey(RecoverySource.JOURNAL_PAGE))
+        assertTrue("recall was $recall, want >= 0.7 | ${describe(result)}", recall >= 0.7)
+        assertTrue("journal sections | ${describe(result)}", result.journalSections >= 2)
+        assertTrue("valid journal pages | ${describe(result)}", result.journalValidPages >= 5)
+        assertTrue("no JOURNAL_PAGE source | ${describe(result)}",
+            result.acceptedBySource.containsKey(RecoverySource.JOURNAL_PAGE))
     }
 
     @Test
@@ -118,15 +140,16 @@ class SqliteRecoveryEngineTest {
         val truth = truth("single_delete.db")
         val result = run("single_delete.db")
         assertNoFalseClaims(result, truth)
-        assertEquals(truth.deleted, bodies(result))
+        assertEquals("deleted set | ${describe(result)}", truth.deleted, bodies(result))
     }
 
     @Test
     fun `secure_delete database yields no rows and says so`() {
         val truth = truth("secure_delete.db")
         val result = run("secure_delete.db")
-        assertTrue("expected nothing recoverable, got ${bodies(result)}", result.records.isEmpty())
-        assertTrue("secure_delete should be detected", result.secureDeleteSuspected)
-        assertFalse(result.note.isNullOrBlank())
+        assertTrue("expected nothing recoverable, got ${bodies(result).take(10)} | ${describe(result)}",
+            result.records.isEmpty())
+        assertTrue("secure_delete should be detected | ${describe(result)}", result.secureDeleteSuspected)
+        assertFalse("note must explain the empty result | ${describe(result)}", result.note.isNullOrBlank())
     }
 }

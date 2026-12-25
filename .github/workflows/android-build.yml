@@ -69,7 +69,17 @@ jobs:
         if: failure()
         run: |
           mkdir -p ci
-          { echo "# CI build proof (FAILED)"; echo; echo "- commit: \`$GITHUB_SHA\`"; echo; echo '```'; tail -400 /tmp/build.log 2>/dev/null || echo "no log captured"; echo '```'; } > ci/last-build.log
+          {
+            echo "# CI build proof (FAILED)"; echo; echo "- commit: \`$GITHUB_SHA\`"; echo
+            echo '## unit test failures'
+            echo '```'
+            sed -n '/<failure/,/<\/failure>/p' app/build/test-results/testDebugUnitTest/*.xml 2>/dev/null | head -300 || true
+            echo '```'
+            echo '## gradle log'
+            echo '```'
+            tail -400 /tmp/build.log 2>/dev/null || echo "no log captured"
+            echo '```'
+          } > ci/last-build.log
 
       - name: Commit CI log
         if: always()
