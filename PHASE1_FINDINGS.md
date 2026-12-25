@@ -76,19 +76,19 @@ build ran on a GitHub Actions runner and **the proof is committed to this repo**
 ```
 # CI build proof (success)
 
-- commit: `9fc2a80161c18db3a1e42b33490e16e6fee87bbb`
-- run: https://github.com/saturogojo777/DR-RESTORE/actions/runs/51761401015
+- commit: `e587fe5c2ee394749e0660f7afb327e49492bbbc`
+- run: https://github.com/saturogojo777/DR-RESTORE/actions/runs/51766482198
 - runner: Linux, JDK 17 (temurin)
 
 > Task :app:assembleDebug
-BUILD SUCCESSFUL in 3m
+BUILD SUCCESSFUL in 3m 3s
 > Task :app:assembleDebugAndroidTest
-BUILD SUCCESSFUL in 33s
+BUILD SUCCESSFUL in 32s
 > Task :app:testDebugUnitTest
-BUILD SUCCESSFUL in 22s
+BUILD SUCCESSFUL in 23s
 
 -rw-r--r-- 1 runner runner 10368597 app/build/outputs/apk/debug/app-debug.apk
-2fea56f635b9f9cb0371c698b58453f37b94ffe6961ce8973d8a998bb6462e84  app-debug.apk
+8235f31e0000f1a27c1181b067eb2baa38bac35047e9757a247a7720c52e4763  app-debug.apk
 ```
 
 `assembleDebug` produces a ~10.4 MB debug APK (uploaded as the `drrestore-debug-apk` artifact), the app is
