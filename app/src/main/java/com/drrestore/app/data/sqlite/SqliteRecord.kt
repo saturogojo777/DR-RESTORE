@@ -1,6 +1,8 @@
 package com.drrestore.app.data.sqlite
 
+import java.nio.charset.CharacterCodingException
 import java.nio.charset.Charset
+import java.nio.charset.CodingErrorAction
 
 /** Column as declared in `sqlite_master`: only the name and the declared type are needed. */
 internal data class ColumnMeta(val name: String, val declaredType: String)
@@ -25,6 +27,25 @@ internal object SqliteRecord {
         5L -> 6
         6L -> 8
         else -> 0
+    }
+
+    /**
+     * Decodes a text value strictly. A lenient decode turns arbitrary page bytes into strings full of
+     * replacement characters, which then look like a plausible column value and get reported as
+     * recovered data — the schema text of page 1 is a particularly convincing example.
+     */
+    fun decodeText(raw: ByteArray, charset: Charset): String? {
+        if (raw.isEmpty()) return ""
+        val decoder = charset.newDecoder()
+            .onMalformedInput(CodingErrorAction.REPORT)
+            .onUnmappableCharacter(CodingErrorAction.REPORT)
+        val text = try {
+            decoder.decode(java.nio.ByteBuffer.wrap(raw)).toString()
+        } catch (e: CharacterCodingException) {
+            return null
+        }
+        if (text.indexOf('\uFFFD') >= 0) return null
+        return text
     }
 
     /** Byte length of the value a serial type describes, or -1 for the reserved types 10 and 11. */
@@ -74,7 +95,11 @@ internal object SqliteRecord {
                 else -> {
                     if (size == 0 || pos + size > buf.size) return null
                     val raw = buf.copyOfRange(pos, pos + size)
-                    values += if (type % 2 == 0L) raw else String(raw, charset)
+                    if (type % 2 == 0L) {
+                        values += raw
+                    } else {
+                        values += decodeText(raw, charset) ?: return null
+                    }
                     pos += size
                 }
             }
