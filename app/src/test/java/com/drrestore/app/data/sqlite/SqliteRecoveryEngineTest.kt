@@ -20,9 +20,16 @@ import org.junit.Test
 class SqliteRecoveryEngineTest {
 
     private val engine = SqliteRecoveryEngine()
-    // fixture bodies start with a marker like MSG-0007 / WA-0042; the rest of the text may follow,
-    // so only the marker itself is compared against ground truth
-    private val bodyPattern = Regex("^[A-Z]+-\\d+")
+    /** Most fixtures store the marker as the whole body, e.g. "MSG-0007". */
+    private val bodyPattern = Regex("^[A-Z]+-\\d+$")
+
+    /**
+     * The message fixture stores real-looking bodies ("WA-0007 halo, kya haal hai?"), so only the
+     * marker is compared against ground truth. The exact-match pattern is kept for the other
+     * fixtures on purpose: it is what exposes truncated fragments as "not ground truth" if they
+     * ever come back.
+     */
+    private val markerPrefixPattern = Regex("^[A-Z]+-\\d+")
 
     private data class Truth(val deleted: Set<String>, val live: Set<String>, val expect: String)
 
@@ -55,11 +62,11 @@ class SqliteRecoveryEngineTest {
         journal = optionalBytes("$fixture-journal"),
     )
 
-    private fun bodies(result: SqliteRecoveryResult): Set<String> =
+    private fun bodies(result: SqliteRecoveryResult, pattern: Regex = bodyPattern): Set<String> =
         result.records.mapNotNull { record ->
             record.fields.mapNotNull { it.value }
-                .firstOrNull { bodyPattern.containsMatchIn(it) }
-                ?.let { bodyPattern.find(it)?.value }
+                .firstOrNull { pattern.containsMatchIn(it) }
+                ?.let { found -> pattern.find(found)?.value }
         }.toSet()
 
     private fun describe(result: SqliteRecoveryResult): String = buildString {
@@ -78,9 +85,13 @@ class SqliteRecoveryEngineTest {
         append(" note=").append(result.note)
     }
 
-    private fun assertNoFalseClaims(result: SqliteRecoveryResult, truth: Truth) {
+    private fun assertNoFalseClaims(
+        result: SqliteRecoveryResult,
+        truth: Truth,
+        pattern: Regex = bodyPattern,
+    ) {
         val context = describe(result)
-        val names = bodies(result)
+        val names = bodies(result, pattern)
         val falseClaims = names.filter { it in truth.live }.toSet()
         assertEquals("rows claimed as deleted but still live: ${falseClaims.take(10)} | $context",
             emptySet<String>(), falseClaims)
@@ -151,12 +162,12 @@ class SqliteRecoveryEngineTest {
     fun `whatsapp shaped database recovers its deleted messages as messages`() {
         val truth = truth("msgstore_like.db")
         val result = run("msgstore_like.db")
-        assertNoFalseClaims(result, truth)
-        val recovered = bodies(result)
+        assertNoFalseClaims(result, truth, markerPrefixPattern)
+        val recovered = bodies(result, markerPrefixPattern)
         assertEquals("deleted messages | ${describe(result)}", truth.deleted, recovered)
         // end to end: the engine's rows go through the message mapping used by the UI
         val messages = com.drrestore.app.domain.messages.MessageExtractor().extract(result.records)
-        val messageBodies = messages.map { bodyPattern.find(it.body)?.value }.toSet()
+        val messageBodies = messages.map { markerPrefixPattern.find(it.body)?.value }.toSet()
         assertEquals("messages surfaced | ${describe(result)}", truth.deleted, messageBodies)
         assertTrue("conversation column not mapped | ${messages.take(3)}",
             messages.all { it.conversation?.endsWith("@s.whatsapp.net") == true })
