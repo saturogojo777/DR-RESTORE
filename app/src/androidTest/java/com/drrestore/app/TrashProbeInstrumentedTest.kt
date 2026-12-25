@@ -26,6 +26,7 @@ class TrashProbeInstrumentedTest {
         val report = useCase()
         val rendered = ProbeReportFormatter.render(report)
 
+        java.io.File(context.filesDir, "probe-report.txt").writeText(rendered)
         println("===== DR-RESTORE PROBE BEGIN =====")
         println(rendered)
         println("===== DR-RESTORE PROBE END =====")

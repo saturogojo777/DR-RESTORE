@@ -16,3 +16,4 @@ dependencyResolutionManagement {
 
 rootProject.name = "DR-RESTORE"
 include(":app")
+include(":ownerprobe")

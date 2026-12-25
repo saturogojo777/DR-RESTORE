@@ -102,15 +102,30 @@ jobs:
           adb shell appops set com.drrestore.app MANAGE_EXTERNAL_STORAGE allow || true
           adb shell appops get com.drrestore.app MANAGE_EXTERNAL_STORAGE | tee -a "$LOG" || true
 
-          echo "== running instrumented probe ==" | tee -a "$LOG"
+          echo "== installing the second app (Q2 foreign-owner fixture) ==" | tee -a "$LOG"
+          timeout 900 ./gradlew --no-daemon :ownerprobe:installDebug 2>&1 | tail -8 | tee -a "$LOG" || true
+          adb shell am start -n com.drrestore.ownerprobe/.SeedActivity 2>&1 | tee -a "$LOG" || true
+          sleep 8
+          adb logcat -d -s OwnerProbe:I | tail -10 | tee -a "$LOG" || true
+
+          echo "== Q2 decisive run: media permissions only, All-files revoked ==" | tee -a "$LOG"
+          adb shell appops set com.drrestore.app MANAGE_EXTERNAL_STORAGE deny || true
+          adb shell appops get com.drrestore.app MANAGE_EXTERNAL_STORAGE | tee -a "$LOG" || true
+          timeout 900 ./gradlew --no-daemon connectedDebugAndroidTest \
+            -Pandroid.testInstrumentationRunnerArguments.class=com.drrestore.app.TrashProbeInstrumentedTest \
+            -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
+            2>&1 | tail -60 | tee -a "$LOG" || true
+
+          echo "== also run the seeding probe with All-files granted (Q1 evidence) ==" | tee -a "$LOG"
+          adb shell appops set com.drrestore.app MANAGE_EXTERNAL_STORAGE allow || true
           timeout 900 ./gradlew --no-daemon connectedDebugAndroidTest \
             -Pandroid.testInstrumentationRunnerArguments.class=com.drrestore.app.SeedAndProbeTest \
-            2>&1 | tail -80 | tee -a "$LOG" || true
+            2>&1 | tail -60 | tee -a "$LOG" || true
 
           echo "== pulling report ==" | tee -a "$LOG"
           adb exec-out run-as com.drrestore.app cat files/probe-report.txt > /tmp/probe-report.txt 2>/dev/null || true
           wc -c /tmp/probe-report.txt | tee -a "$LOG" || true
-          adb logcat -d -s DRRestoreProbe:I TestRunner:I > /tmp/logcat.txt || true
+          adb logcat -d -s DRRestoreProbe:I TestRunner:I OwnerProbe:I > /tmp/logcat.txt || true
 
       - name: Publish probe output
         if: always()
