@@ -31,6 +31,11 @@ jobs:
           set -o pipefail
           ./gradlew --no-daemon --stacktrace assembleDebug 2>&1 | tee /tmp/build.log
 
+      - name: Compile instrumentation tests (no device needed)
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace assembleDebugAndroidTest 2>&1 | tee -a /tmp/build.log
+
       - name: JVM unit tests (verdict + formatter logic)
         run: |
           set -o pipefail
@@ -48,7 +53,7 @@ jobs:
             echo "- runner: $RUNNER_OS, JDK 17 (temurin)"
             echo
             echo '```'
-            grep -E "BUILD SUCCESSFUL|Task :app:assembleDebug|Task :app:testDebugUnitTest|BUILD FAILED" /tmp/build.log || true
+            grep -E "BUILD SUCCESSFUL|Task :app:assembleDebug|Task :app:assembleDebugAndroidTest|Task :app:testDebugUnitTest|BUILD FAILED" /tmp/build.log || true
             echo
             ls -l app/build/outputs/apk/debug/
             sha256sum app/build/outputs/apk/debug/*.apk

@@ -56,6 +56,7 @@ jobs:
       - name: Publish probe output
         if: always()
         run: |
+          set +e
           mkdir -p ci
           {
             echo "# Emulator probe run"
@@ -76,10 +77,15 @@ jobs:
             tail -60 /tmp/probe.log 2>/dev/null || echo "(no gradle log)"
             echo '```'
           } > ci/emulator-probe.log
+          wc -c ci/emulator-probe.log
           git config user.name "ci-bot"
           git config user.email "ci@users.noreply.github.com"
           git add ci/emulator-probe.log
-          if git diff --cached --quiet; then echo "no change"; else
-            git commit -m "ci: emulator probe output [ci skip]"
-            git push
+          if git diff --cached --quiet; then
+            echo "no change to publish"
+            exit 0
           fi
+          git commit -m "ci: emulator probe output [ci skip]"
+          git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+          git push || echo "push failed; log stays in the workflow run"
+          exit 0
