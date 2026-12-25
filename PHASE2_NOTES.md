@@ -193,3 +193,26 @@ that turns "the algorithm works on fixtures" into "the app runs it against this 
   tab. That remains the Phase 3 opening task.
 - **The file walk is breadth-first with a time budget**, so on a full 128 GB phone it may stop before
   reaching an OEM bin in a deep path. The budget flag is shown in the UI when that happens.
+
+### Build proof (Phase 2b)
+
+- code: commit `cb46e10` — <https://github.com/saturogojo777/DR-RESTORE/actions/runs/51814058510>
+  (success): `assembleDebug` 3m 19s, `assembleDebugAndroidTest` 33s, `testDebugUnitTest` 27s
+- test counts + APK hash: commit `bb58074` —
+  <https://github.com/saturogojo777/DR-RESTORE/actions/runs/51814917371> (success):
+  `assembleDebug` 4m 19s, `assembleDebugAndroidTest` 44s, `testDebugUnitTest` 37s,
+  APK 10,466,901 B sha256 `6cf37e5102e2c7bfadfd546392e661b056f0168b04e26d60fa3c6b8c5ac8690a`
+
+```
+com.drrestore.app.ProbeVerdictEvaluatorTest: 9 tests, 0 failed
+com.drrestore.app.data.scan.FileRecoveryScannerTest: 6 tests, 0 failed
+com.drrestore.app.data.sqlite.DatabaseDiscoveryTest: 6 tests, 0 failed
+com.drrestore.app.data.sqlite.SqliteFormatTest: 7 tests, 0 failed
+com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest: 6 tests, 0 failed
+com.drrestore.app.domain.usecase.RunRecoveryScanUseCaseTest: 3 tests, 0 failed
+unit tests total: 37, failed: 0
+```
+
+The file-level classification tests run on real temporary directories, so the trash-name parsing, the
+`Android/data` exclusion, the OEM-bin / thumbnail / hidden-folder rules, the scan budget and the
+database discovery limits are all verified without a device.
