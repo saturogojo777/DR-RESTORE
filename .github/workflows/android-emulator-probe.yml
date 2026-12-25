@@ -11,7 +11,7 @@ permissions:
   contents: write
 
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-emulator-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:

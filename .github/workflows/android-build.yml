@@ -9,7 +9,7 @@ permissions:
 
 # Both workflows push their logs to the same branch; serialize them.
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-build-${{ github.ref }}
   cancel-in-progress: false
 
 jobs:
