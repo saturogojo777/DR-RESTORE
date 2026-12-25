@@ -2,6 +2,7 @@ package com.drrestore.app.domain.repository
 
 import com.drrestore.app.domain.model.DatabaseRecoveryReport
 import com.drrestore.app.domain.model.FileScanResult
+import com.drrestore.app.domain.model.ImageCarveResult
 
 /**
  * Read-only recovery pipelines. The file pipeline walks shared storage for the places deleted media
@@ -14,4 +15,12 @@ interface FileRecoveryRepository {
 
 interface DatabaseRecoveryRepository {
     suspend fun scanAndRecover(): DatabaseRecoveryReport
+}
+
+/**
+ * Phase 3 image pipeline: reads the files the file scan pointed at and carves images out of their
+ * bytes. Read-only, like everything else here.
+ */
+interface ImageRecoveryRepository {
+    suspend fun carve(paths: List<String>): ImageCarveResult
 }

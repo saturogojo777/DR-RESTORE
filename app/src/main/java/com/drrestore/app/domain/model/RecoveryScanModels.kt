@@ -1,5 +1,7 @@
 package com.drrestore.app.domain.model
 
+import com.drrestore.app.domain.messages.RecoveredMessage
+
 /**
  * What a recovered *file* is evidence of. The order of this enum is also the order the UI uses:
  * the strongest evidence first.
@@ -75,6 +77,44 @@ data class DatabaseRecoveryReport(
     val skipped: List<SkippedDatabase>,
     val candidatesSeen: Int,
     val durationMs: Long,
+    /** Rows whose column names make them messages; empty when no message-shaped table was read. */
+    val messages: List<RecoveredMessage> = emptyList(),
+)
+
+/** How an image was recovered, in the order the UI lists them (strongest first). */
+enum class ImageEvidence {
+    /** A whole JPEG carved out of a byte stream: SOI … EOI with a consistent marker chain. */
+    CARVED_JPEG,
+
+    /** A whole PNG carved out of a byte stream: signature … IEND. */
+    CARVED_PNG,
+
+    /** An EXIF `IFD1` thumbnail inside a file that still exists — the photo is gone, its preview is not. */
+    EXIF_THUMBNAIL,
+}
+
+/**
+ * One image the carver accepted. [sha256] is what makes these rows trustworthy: the same bytes
+ * carved out of two different files are one image, and a thumbnail is never counted as a photo.
+ */
+data class CarvedImageRef(
+    val sourcePath: String,
+    val evidence: ImageEvidence,
+    val offset: Long,
+    val lengthBytes: Int,
+    val width: Int?,
+    val height: Int?,
+    val sha256: String,
+)
+
+/** What the image pipeline did, including the files it had to skip so a thin result is explainable. */
+data class ImageCarveResult(
+    val images: List<CarvedImageRef> = emptyList(),
+    val filesScanned: Int = 0,
+    val filesSkipped: Int = 0,
+    val bytesScanned: Long = 0,
+    val limitReached: Boolean = false,
+    val durationMs: Long = 0,
 )
 
 /**
@@ -87,9 +127,14 @@ data class RecoveryReport(
     val startedAtEpochMs: Long,
     val durationMs: Long,
     val notes: List<String> = emptyList(),
+    val images: ImageCarveResult = ImageCarveResult(),
 ) {
     val recoveredFileCount: Int get() = files.files.size
     val databaseRowCount: Int get() = databases.recovered.sumOf { it.result.records.size }
     val verifiedRowCount: Int get() = databaseRowCount
-    val isEmpty: Boolean get() = recoveredFileCount == 0 && databaseRowCount == 0
+    val messageCount: Int get() = databases.messages.size
+    val carvedImageCount: Int get() = images.images.size
+    val isEmpty: Boolean
+        get() = recoveredFileCount == 0 && databaseRowCount == 0 &&
+            carvedImageCount == 0 && messageCount == 0
 }

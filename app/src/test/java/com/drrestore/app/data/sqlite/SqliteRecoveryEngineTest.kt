@@ -20,7 +20,8 @@ import org.junit.Test
 class SqliteRecoveryEngineTest {
 
     private val engine = SqliteRecoveryEngine()
-    private val bodyPattern = Regex("^[A-Z]+-\\d+$")
+    // fixture bodies start with a marker like MSG-0007 / WA-0042; the rest of the text may follow
+    private val bodyPattern = Regex("^[A-Z]+-\\d+.*")
 
     private data class Truth(val deleted: Set<String>, val live: Set<String>, val expect: String)
 
@@ -54,8 +55,11 @@ class SqliteRecoveryEngineTest {
     )
 
     private fun bodies(result: SqliteRecoveryResult): Set<String> =
-        result.records.mapNotNull { record -> record.fields.mapNotNull { it.value }.firstOrNull { bodyPattern.matches(it) } }
-            .toSet()
+        result.records.mapNotNull { record ->
+            record.fields.mapNotNull { it.value }
+                .firstOrNull { bodyPattern.containsMatchIn(it) }
+                ?.let { bodyPattern.find(it)?.value }
+        }.toSet()
 
     private fun describe(result: SqliteRecoveryResult): String = buildString {
         append("live=").append(result.liveRowCount)
@@ -133,6 +137,23 @@ class SqliteRecoveryEngineTest {
         assertTrue("valid journal pages | ${describe(result)}", result.journalValidPages >= 5)
         assertTrue("no JOURNAL_PAGE source | ${describe(result)}",
             result.acceptedBySource.containsKey(RecoverySource.JOURNAL_PAGE))
+    }
+
+    @Test
+    fun `whatsapp shaped database recovers its deleted messages as messages`() {
+        val truth = truth("msgstore_like.db")
+        val result = run("msgstore_like.db")
+        assertNoFalseClaims(result, truth)
+        val recovered = bodies(result)
+        assertEquals("deleted messages | ${describe(result)}", truth.deleted, recovered)
+        // end to end: the engine's rows go through the message mapping used by the UI
+        val messages = com.drrestore.app.domain.messages.MessageExtractor().extract(result.records)
+        val messageBodies = messages.map { bodyPattern.find(it.body)?.value }.toSet()
+        assertEquals("messages surfaced | ${describe(result)}", truth.deleted, messageBodies)
+        assertTrue("conversation column not mapped | ${messages.take(3)}",
+            messages.all { it.conversation?.endsWith("@s.whatsapp.net") == true })
+        assertTrue("timestamps not normalised | ${messages.take(3)}",
+            messages.all { it.timestampMs != null && it.timestampMs!! > 1_700_000_000_000L })
     }
 
     @Test

@@ -2,6 +2,7 @@ package com.drrestore.app.di
 
 import android.content.Context
 import android.os.Build
+import com.drrestore.app.data.carve.ImageRecoveryRepositoryImpl
 import com.drrestore.app.data.permission.StorageAccessChecker
 import com.drrestore.app.data.recovery.ProbeReportStore
 import com.drrestore.app.data.sqlite.DatabaseRecoveryRepositoryImpl
@@ -13,6 +14,7 @@ import com.drrestore.app.data.scan.TrashProbeRepositoryImpl
 import com.drrestore.app.data.scan.VolumeEnumerator
 import com.drrestore.app.domain.repository.DatabaseRecoveryRepository
 import com.drrestore.app.domain.repository.FileRecoveryRepository
+import com.drrestore.app.domain.repository.ImageRecoveryRepository
 import com.drrestore.app.domain.repository.PermissionRepository
 import com.drrestore.app.domain.repository.ProbeReportRepository
 import com.drrestore.app.domain.repository.SqliteRecoveryRepository
@@ -72,11 +74,15 @@ object ServiceLocator {
         return DatabaseRecoveryRepositoryImpl(VolumeEnumerator(appContext))
     }
 
+    /** Phase 3: byte carving of images out of the files the file pipeline selected. */
+    fun imageRecoveryRepository(): ImageRecoveryRepository = ImageRecoveryRepositoryImpl()
+
     fun runRecoveryScanUseCase(context: Context): RunRecoveryScanUseCase {
         val appContext = context.applicationContext
         return RunRecoveryScanUseCase(
             fileRecoveryRepository = fileRecoveryRepository(appContext),
             databaseRecoveryRepository = databaseRecoveryRepository(appContext),
+            imageRecoveryRepository = imageRecoveryRepository(),
             permissionRepository = permissionRepository(appContext),
         )
     }

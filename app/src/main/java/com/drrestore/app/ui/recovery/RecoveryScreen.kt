@@ -22,16 +22,19 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.drrestore.app.domain.messages.RecoveredMessage
+import com.drrestore.app.domain.model.CarvedImageRef
 import com.drrestore.app.domain.model.DatabaseRecovery
 import com.drrestore.app.domain.model.FileEvidence
+import com.drrestore.app.domain.model.ImageEvidence
 import com.drrestore.app.domain.model.RecoveredFile
 import com.drrestore.app.domain.model.RecoveryReport
 import com.drrestore.app.domain.model.RecoverySource
 
 /**
- * One screen for both Phase 2 pipelines. Files and database rows are listed separately, each with the
- * structure it was found in, so the strongest evidence (a journal page image) is never shown as if it
- * were the same thing as a thumbnail cache hit.
+ * One screen for the Phase 2 and Phase 3 pipelines. Files, carved images, messages and database rows
+ * are listed separately, each with the structure it was found in, so the strongest evidence (a journal
+ * page image) is never shown as if it were the same thing as a thumbnail cache hit — or as a photo.
  */
 @Composable
 fun RecoveryScreen(
@@ -101,6 +104,10 @@ private fun ReportBody(report: RecoveryReport) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
             Text("Summary", style = MaterialTheme.typography.titleSmall)
             Text("files: ${report.recoveredFileCount} (evidence on disk)", style = MaterialTheme.typography.bodySmall)
+            Text("images carved: ${report.carvedImageCount} (deduplicated by SHA-256)",
+                style = MaterialTheme.typography.bodySmall)
+            Text("messages: ${report.messageCount} (rows with a message-shaped schema)",
+                style = MaterialTheme.typography.bodySmall)
             Text("database rows: ${report.databaseRowCount} (proved absent from a live b-tree)",
                 style = MaterialTheme.typography.bodySmall)
             Text("volumes readable: ${files.readableVolumes}/${files.stats.size}, denied dirs: ${files.deniedDirectories}",
@@ -135,6 +142,38 @@ private fun ReportBody(report: RecoveryReport) {
             if (group.size > MAX_ROWS) {
                 Text("… ${group.size - MAX_ROWS} more", style = MaterialTheme.typography.bodySmall)
             }
+        }
+    }
+
+    val carved = report.images
+    if (carved.filesScanned > 0 || carved.images.isNotEmpty()) {
+        HorizontalDivider()
+        Text("Images (${carved.images.size})", style = MaterialTheme.typography.titleMedium)
+        val skippedText = if (carved.filesSkipped > 0) ", ${carved.filesSkipped} skipped" else ""
+        Text(
+            "${carved.filesScanned} file(s) carved, ${carved.bytesScanned} B read$skippedText",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        for (evidence in ImageEvidence.values()) {
+            val group = carved.images.filter { it.evidence == evidence }
+            if (group.isEmpty()) continue
+            Text("${evidence.label()} — ${group.size}", style = MaterialTheme.typography.titleSmall)
+            group.take(MAX_ROWS).forEach { image -> ImageRow(image) }
+            if (group.size > MAX_ROWS) {
+                Text("… ${group.size - MAX_ROWS} more", style = MaterialTheme.typography.bodySmall)
+            }
+        }
+        if (carved.limitReached) {
+            Text("carve stopped at its image limit", style = MaterialTheme.typography.labelSmall)
+        }
+    }
+
+    if (databases.messages.isNotEmpty()) {
+        HorizontalDivider()
+        Text("Messages (${databases.messages.size})", style = MaterialTheme.typography.titleMedium)
+        databases.messages.take(MAX_ROWS).forEach { message -> MessageRow(message) }
+        if (databases.messages.size > MAX_ROWS) {
+            Text("… ${databases.messages.size - MAX_ROWS} more", style = MaterialTheme.typography.bodySmall)
         }
     }
 
@@ -176,6 +215,33 @@ private fun FileRow(file: RecoveredFile) {
 }
 
 @Composable
+private fun ImageRow(image: CarvedImageRef) {
+    Column(modifier = Modifier.padding(vertical = 2.dp)) {
+        Text(
+            "${image.width ?: "?"}×${image.height ?: "?"} · ${image.lengthBytes} B @ ${image.offset}",
+            style = MaterialTheme.typography.bodyMedium,
+        )
+        Text(
+            "${image.sourcePath} · sha256 ${image.sha256.take(12)}…",
+            style = MaterialTheme.typography.bodySmall,
+            fontFamily = FontFamily.Monospace,
+        )
+    }
+}
+
+@Composable
+private fun MessageRow(message: RecoveredMessage) {
+    Column(modifier = Modifier.padding(vertical = 2.dp)) {
+        Text(message.body, style = MaterialTheme.typography.bodyMedium)
+        Text(
+            "${message.conversation ?: "unknown chat"} · ${message.timestampMs ?: "no timestamp"} · " +
+                "${message.table} [${message.source.label()}]",
+            style = MaterialTheme.typography.bodySmall,
+        )
+    }
+}
+
+@Composable
 private fun DatabaseBlock(database: DatabaseRecovery) {
     val result = database.result
     Column(modifier = Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -212,6 +278,12 @@ private fun FileEvidence.label(): String = when (this) {
     FileEvidence.THUMBNAIL_CACHE -> "thumbnail cache"
     FileEvidence.HIDDEN_FOLDER -> "hidden folder"
     FileEvidence.OEM_TRASH_BIN -> "OEM trash bin"
+}
+
+private fun ImageEvidence.label(): String = when (this) {
+    ImageEvidence.CARVED_JPEG -> "carved JPEG"
+    ImageEvidence.CARVED_PNG -> "carved PNG"
+    ImageEvidence.EXIF_THUMBNAIL -> "EXIF thumbnail (photo itself gone)"
 }
 
 private fun RecoverySource.label(): String = when (this) {

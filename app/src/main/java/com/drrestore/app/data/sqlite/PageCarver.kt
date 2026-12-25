@@ -83,6 +83,9 @@ internal object PageCarver {
                     val key = table.name + "\u0000" + SqliteRecord.signature(values)
                     if (!seen.add(key)) continue
                     out += RawRecovery(table.name, null, values, RecoverySource.PAGE_CARVE, -1)
+                    // one reading per offset: the most intact one wins, so the same bytes cannot
+                    // produce both the real row and a shifted misreading of it
+                    break
                 }
             }
         }
@@ -93,6 +96,8 @@ internal object PageCarver {
     fun pageRegions(image: SqliteImage, tables: List<TableMeta>): List<RawRecovery> {
         val out = mutableListOf<RawRecovery>()
         for (table in tables) {
+            // leftover bytes on this page belong to this table's rows, not to any other schema
+            val owner = listOf(table)
             val walk = walkTree(image, table.rootPage)
             for ((pageNumber, pageType) in walk.pages) {
                 if (pageType != SqliteFormat.PAGE_LEAF_TABLE) continue
@@ -103,21 +108,21 @@ internal object PageCarver {
 
                 for ((offset, size) in freeblockChain(page, header)) {
                     out += scanFramed(page, offset, offset + minOf(size, 128), image.usableBytes,
-                        tables, image.charset, live).map { it.copy(source = RecoverySource.FREE_BLOCK, page = pageNumber) }
+                        owner, image.charset, live).map { it.copy(source = RecoverySource.FREE_BLOCK, page = pageNumber) }
                 }
 
                 val gapStart = header.pointerArrayEnd
                 if (header.contentStart > gapStart) {
                     out += scanFramed(page, gapStart, minOf(header.contentStart, gapStart + 1024),
-                        image.usableBytes, tables, image.charset, live)
+                        image.usableBytes, owner, image.charset, live)
                         .map { it.copy(source = RecoverySource.PAGE_SLACK, page = pageNumber) }
                 }
 
                 out += scanFramed(page, header.contentStart, image.usableBytes, image.usableBytes,
-                    tables, image.charset, live)
+                    owner, image.charset, live)
                     .map { it.copy(source = RecoverySource.PAGE_CARVE, page = pageNumber) }
                 val blocked = liveCellIntervals(page, image.usableBytes, pageNumber)
-                out += carveRecords(page, header.contentStart, image.usableBytes, tables, image.charset, blocked)
+                out += carveRecords(page, header.contentStart, image.usableBytes, owner, image.charset, blocked)
                     .map { it.copy(page = pageNumber) }
             }
         }
@@ -156,13 +161,20 @@ internal object PageCarver {
     /** Last resort: sweep every byte of every page, skipping the live cells of table leaves. */
     fun wholeFile(image: SqliteImage, tables: List<TableMeta>): List<RawRecovery> {
         val out = mutableListOf<RawRecovery>()
+        val owner = HashMap<Int, TableMeta>()
+        for (table in tables) {
+            for ((pageNumber, _) in walkTree(image, table.rootPage).pages) {
+                owner.putIfAbsent(pageNumber, table)
+            }
+        }
         for (pageNumber in 1..image.declaredPageCount) {
             val page = image.page(pageNumber)
             if (page.size < 8) continue
             val header = btreeHeader(page, pageNumber)
             val skip = if (header.isTableLeaf) header.cellPointers.toSet() else emptySet()
             val blocked = if (header.isTableLeaf) liveCellIntervals(page, image.usableBytes, pageNumber) else emptyList()
-            val carved = carveRecords(page, header.base, image.usableBytes, tables, image.charset, blocked)
+            val candidates = owner[pageNumber]?.let { listOf(it) } ?: tables
+            val carved = carveRecords(page, header.base, image.usableBytes, candidates, image.charset, blocked)
             for (row in carved) {
                 if (row.values.isEmpty()) continue
                 out += row.copy(source = RecoverySource.FILE_CARVE, page = pageNumber)

@@ -152,6 +152,47 @@ def fixture_journal():
     }
 
 
+def fixture_msgstore():
+    """A WhatsApp-shaped database: chat + message tables, some messages deleted afterwards."""
+    path = os.path.join(OUT, "msgstore_like.db")
+    con = connect(path, secure_delete=False)
+    con.executescript(
+        """
+        CREATE TABLE chat(_id INTEGER PRIMARY KEY, jid TEXT, subject TEXT);
+        CREATE TABLE message(
+            _id INTEGER PRIMARY KEY,
+            key_remote_jid TEXT,
+            data TEXT,
+            timestamp INTEGER,
+            from_me INTEGER
+        );
+        """
+    )
+    con.executemany(
+        "INSERT INTO chat VALUES (?,?,?)",
+        [(i, f"{i}@s.whatsapp.net", f"Chat {i}") for i in range(1, 21)],
+    )
+    con.executemany(
+        "INSERT INTO message VALUES (?,?,?,?,?)",
+        [
+            (i, f"{(i % 20) + 1}@s.whatsapp.net", f"WA-{i:04d} halo, kya haal hai?",
+             1_700_000_000_000 + i * 60_000, i % 2)
+            for i in range(1, 101)
+        ],
+    )
+    con.commit()
+    deleted = [i for i in range(1, 101) if i % 7 == 0]                  # 14 messages
+    con.executemany("DELETE FROM message WHERE _id=?", [(i,) for i in deleted])
+    con.commit()
+    con.close()
+    return {
+        "file": "msgstore_like.db",
+        "deleted": [f"WA-{i:04d}" for i in deleted],
+        "live": [f"WA-{i:04d}" for i in range(1, 101) if i % 7 != 0],
+        "note": "WhatsApp-shaped schema (chat + message) with 14 deleted messages",
+    }
+
+
 def fixture_single_delete():
     """The everyday case: one row deleted from a table nobody rewrote afterwards."""
     path = os.path.join(OUT, "single_delete.db")
@@ -202,6 +243,7 @@ def main():
             fixture_freelist(),
             fixture_wal(),
             fixture_journal(),
+            fixture_msgstore(),
             fixture_single_delete(),
             fixture_secure_delete(),
         ],

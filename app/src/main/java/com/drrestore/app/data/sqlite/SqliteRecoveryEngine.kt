@@ -158,7 +158,7 @@ class SqliteRecoveryEngine {
             if (row.rowid != null && (row.table to row.rowid) in liveKeys) continue
             if (row.source in BYTE_CARVE_SOURCES) {
                 val texts = SqliteRecord.textsOf(row.values).filter { it.length >= 4 }
-                if (texts.any { it in liveText }) continue
+                if (texts.isNotEmpty() && texts.all { it in liveText }) continue
             }
             val key = liveSignature(row) + "\u0002" + (row.rowid ?: -1L)
             if (!out.containsKey(key)) out[key] = row

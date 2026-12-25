@@ -1,6 +1,7 @@
 package com.drrestore.app.data.sqlite
 
 import com.drrestore.app.data.scan.VolumeEnumerator
+import com.drrestore.app.domain.messages.MessageExtractor
 import com.drrestore.app.domain.model.DatabaseRecovery
 import com.drrestore.app.domain.model.DatabaseRecoveryReport
 import com.drrestore.app.domain.model.SkippedDatabase
@@ -22,6 +23,7 @@ class DatabaseRecoveryRepositoryImpl(
     private val discovery: DatabaseDiscovery = DatabaseDiscovery(),
     private val engine: SqliteRecoveryEngine = SqliteRecoveryEngine(),
     private val maxDatabaseBytes: Long = 32L * 1024 * 1024,
+    private val messageExtractor: MessageExtractor = MessageExtractor(),
 ) : DatabaseRecoveryRepository {
 
     override suspend fun scanAndRecover(): DatabaseRecoveryReport = withContext(Dispatchers.IO) {
@@ -47,11 +49,15 @@ class DatabaseRecoveryRepositoryImpl(
             recovered += DatabaseRecovery(target, engine.recover(database, wal, journal))
         }
 
+        // messages are derived from the recovered rows, so they inherit their evidence labels
+        val messages = messageExtractor.extract(recovered.flatMap { it.result.records })
+
         DatabaseRecoveryReport(
             recovered = recovered,
             skipped = skipped,
             candidatesSeen = found.entriesSeen,
             durationMs = System.currentTimeMillis() - startedAt,
+            messages = messages,
         )
     }
 

@@ -367,6 +367,8 @@ def carve_records(buf, start, end, tables, encoding, blocked=()):
         if any(lo < off < hi for lo, hi in blocked_ranges):
             continue
         for table, meta in tables.items():
+            # One reading per offset: the most intact one wins, so an offset cannot produce both the
+            # real row and a shifted misreading of the same bytes.
             for types, data_pos, mode in _candidates(buf, off, len(meta["columns"])):
                 try:
                     values, _ = _decode_values(types, buf, data_pos, encoding)
@@ -383,6 +385,7 @@ def carve_records(buf, start, end, tables, encoding, blocked=()):
                 seen.add(key)
                 out.append({"table": table, "rowid": None, "values": values,
                             "offset": off, "mode": mode})
+                break
     return out
 
 
@@ -413,14 +416,18 @@ def scan_region_for_records(buf, start, end, usable, tables, encoding, skip_offs
 
 
 def recover_page_regions(db, tables):
-    """Three in-page sources, scanned on every table page:
-      FREEBLOCK  - blocks on the freeblock chain (freed cells that could not be coalesced)
-      PAGE_SLACK - the unallocated gap between the cell pointer array and the cell content area
-      PAGE_CARVE - the whole cell content area, byte by byte, for remnants of cells that were
-                   freed and then coalesced into the unallocated space
-    Live cell offsets are skipped so the same bytes are not reported twice."""
+    """In-page sources, scanned on the pages a table's b-tree actually owns:
+      FREEBLOCK       - blocks on the freeblock chain
+      PAGE_SLACK      - the unallocated gap between pointer array and cell content area
+      PAGE_CARVE      - framed cells that survived inside the cell content area
+      PAGE_CARVE_RESYNC - record-level carving for cells whose framing bytes were destroyed
+
+    A page may only produce rows for the table that owns it: the leftover bytes of a message page
+    are not chat rows just because they can be misread that way. Offsets inside a live cell are
+    skipped, because those bytes belong to a row that still exists."""
     out = []
     for table, meta in tables.items():
+        own = {table: meta}
         pages, _ = walk_tree(db, meta["root"])
         for no, ptype in pages:
             if ptype not in (10, 13):
@@ -428,21 +435,22 @@ def recover_page_regions(db, tables):
             p = db.page(no)
             h = btree_header(p, no)
             live_offsets = set(h["pointer_array"])
+            blocked = live_cell_intervals(p, db.usable, no)
             for off, size in freeblock_chain(p, no):
                 out += [{**r, "source": "FREEBLOCK", "page": no}
                         for r in scan_region_for_records(p, off, off + min(size, 128), db.usable,
-                                                         tables, db.encoding, live_offsets)]
+                                                         own, db.encoding, live_offsets)]
             gap_start = (h["base"] + (12 if h["type"] in (2, 5) else 8)
                          + 2 * len(h["pointer_array"]))
             if h["content_start"] > gap_start:
                 out += [{**r, "source": "PAGE_SLACK", "page": no}
                         for r in scan_region_for_records(p, gap_start, min(h["content_start"], gap_start + 1024),
-                                                         db.usable, tables, db.encoding, live_offsets)]
+                                                         db.usable, own, db.encoding, live_offsets)]
             out += [{**r, "source": "PAGE_CARVE", "page": no}
                     for r in scan_region_for_records(p, h["content_start"], db.usable,
-                                                     db.usable, tables, db.encoding, live_offsets)]
+                                                     db.usable, own, db.encoding, live_offsets)]
             out += [{**r, "source": "PAGE_CARVE_RESYNC", "page": no}
-                    for r in carve_records(p, h["content_start"], db.usable, tables, db.encoding)]
+                    for r in carve_records(p, h["content_start"], db.usable, own, db.encoding, blocked)]
     return out
 
 
@@ -663,7 +671,12 @@ def recover(db_path, wal_path=None, journal_path=None):
     recovered = []
     recovered += recover_page_regions(db, tables)
     recovered += recover_freelist(db, tables)
-    recovered += carve_file(db, tables)
+    owner = {}
+    for name, meta in tables.items():
+        pages, _ = walk_tree(db, meta["root"])
+        for no, _ptype in pages:
+            owner.setdefault(no, name)
+    recovered += carve_file(db, tables, owner)
     wal_rows, hist_stats = wal_historical_rows(frames, latest, tables, db.usable, db.encoding)
     wal_stats.update(hist_stats)
     recovered += wal_rows
@@ -688,7 +701,7 @@ def recover(db_path, wal_path=None, journal_path=None):
             continue                                  # rowid occupied by a live row: still live
         if row["source"] in ("PAGE_CARVE", "PAGE_CARVE_RESYNC", "FILE_CARVE", "FREE_BLOCK", "PAGE_SLACK"):
             texts = {v for v in row["values"] if isinstance(v, str) and len(v) >= 4}
-            if texts & live_text_any:
+            if texts and texts <= live_text_any:
                 continue                              # a text field is still present in a live row
                                                       # anywhere: without a rowid, neither the table
                                                       # nor the deletion can be proven
@@ -705,10 +718,14 @@ def recover(db_path, wal_path=None, journal_path=None):
     }
 
 
-def carve_file(db, tables):
+def carve_file(db, tables, owner=None):
     """Last resort: sweep every byte of every page for recoverable records, skipping the live cell
     offsets. This is what finds remnants of cells that were freed and then coalesced into the
-    unallocated space of a page that was later defragmented."""
+    unallocated space of a page that was later defragmented.
+
+    A page that belongs to a table's b-tree may only produce rows for *that* table: the leftover
+    bytes of a message page are not chat rows just because they can be read that way."""
+    owner = owner or {}
     out = []
     for no in range(1, db.page_count + 1):
         p = db.page(no)
@@ -717,8 +734,9 @@ def carve_file(db, tables):
         h = btree_header(p, no)
         skip = set(h["pointer_array"]) if h["type"] in (10, 13) else set()
         blocked = live_cell_intervals(p, db.usable, no) if h["type"] in (10, 13) else []
+        candidates = {owner[no]: tables[owner[no]]} if no in owner else tables
         out += [{**r, "source": "FILE_CARVE", "page": no}
-                for r in carve_records(p, h["base"], db.usable, tables, db.encoding, blocked)
+                for r in carve_records(p, h["base"], db.usable, candidates, db.encoding, blocked)
                 if r["offset"] not in skip]
     return out
 
@@ -758,9 +776,11 @@ def zeroed_region_ratio(db):
 
 
 def body_of(row):
+    """The fixture marker at the start of a text value, e.g. 'WA-0007' inside 'WA-0007 hello'."""
     for v in row["values"]:
-        if isinstance(v, str) and re.match(r"^[A-Z]+-\d+$", v):
-            return v
+        m = re.match(r"^[A-Z]+-\d+", v) if isinstance(v, str) else None
+        if m:
+            return m.group(0)
     return None
 
 

@@ -15,3 +15,5 @@ captures/
 
 # Local probe output
 probe-reports/
+__pycache__/
+*.pyc
