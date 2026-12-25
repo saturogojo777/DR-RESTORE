@@ -4,8 +4,13 @@ on:
     branches: [arena/78d7815e-dr-restore]
   workflow_dispatch:
 
+permissions:
+  contents: write
+
 jobs:
   build:
+    # CI pushes its own log back with "[ci skip]" in the message; do not loop on it.
+    if: ${{ !contains(github.event.head_commit.message, '[ci skip]') }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     steps:
@@ -22,17 +27,55 @@ jobs:
         run: chmod +x gradlew
 
       - name: Assemble debug APK
-        run: ./gradlew --no-daemon --stacktrace assembleDebug
+        run: |
+          set -o pipefail
+          ./gradlew --no-daemon --stacktrace assembleDebug 2>&1 | tee /tmp/build.log
 
       - name: JVM unit tests (verdict + formatter logic)
-        run: ./gradlew --no-daemon testDebugUnitTest
-
-      - name: Show APK + checksum
         run: |
-          ls -l app/build/outputs/apk/debug/
-          sha256sum app/build/outputs/apk/debug/*.apk
+          set -o pipefail
+          ./gradlew --no-daemon testDebugUnitTest 2>&1 | tee -a /tmp/build.log
+
+      - name: Write success proof
+        if: success()
+        run: |
+          mkdir -p ci
+          {
+            echo "# CI build proof (success)"
+            echo
+            echo "- commit: \`$GITHUB_SHA\`"
+            echo "- run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
+            echo "- runner: $RUNNER_OS, JDK 17 (temurin)"
+            echo
+            echo '```'
+            grep -E "BUILD SUCCESSFUL|Task :app:assembleDebug|Task :app:testDebugUnitTest|BUILD FAILED" /tmp/build.log || true
+            echo
+            ls -l app/build/outputs/apk/debug/
+            sha256sum app/build/outputs/apk/debug/*.apk
+            echo '```'
+          } > ci/last-build.log
+
+      - name: Write failure log
+        if: failure()
+        run: |
+          mkdir -p ci
+          { echo "# CI build proof (FAILED)"; echo; echo "- commit: \`$GITHUB_SHA\`"; echo; echo '```'; tail -400 /tmp/build.log 2>/dev/null || echo "no log captured"; echo '```'; } > ci/last-build.log
+
+      - name: Commit CI log
+        if: always()
+        run: |
+          git config user.name "ci-bot"
+          git config user.email "ci@users.noreply.github.com"
+          git add ci/last-build.log
+          if git diff --cached --quiet; then
+            echo "no CI log change"
+          else
+            git commit -m "ci: build log for $GITHUB_SHA [ci skip]"
+            git push
+          fi
 
       - name: Upload debug APK
+        if: success()
         uses: actions/upload-artifact@v4
         with:
           name: drrestore-debug-apk
