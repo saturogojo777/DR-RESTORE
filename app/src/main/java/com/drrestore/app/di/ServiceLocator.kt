@@ -1,0 +1,66 @@
+package com.drrestore.app.di
+
+import android.content.Context
+import android.os.Build
+import com.drrestore.app.data.permission.StorageAccessChecker
+import com.drrestore.app.data.recovery.ProbeReportStore
+import com.drrestore.app.data.scan.FilesystemTrashScanner
+import com.drrestore.app.data.scan.MediaStoreTrashQuery
+import com.drrestore.app.data.scan.TrashProbeRepositoryImpl
+import com.drrestore.app.data.scan.VolumeEnumerator
+import com.drrestore.app.domain.repository.PermissionRepository
+import com.drrestore.app.domain.repository.ProbeReportRepository
+import com.drrestore.app.domain.repository.TrashProbeRepository
+import com.drrestore.app.domain.usecase.ExportProbeReportUseCase
+import com.drrestore.app.domain.usecase.RunPhase1ProbeUseCase
+
+/**
+ * Manual DI for Phase 1 (no Hilt yet — one screen, three collaborators).
+ * Keeps the ui layer free of construction details without pulling in a DI framework.
+ */
+object ServiceLocator {
+
+    fun permissionRepository(context: Context): PermissionRepository =
+        StorageAccessChecker(context.applicationContext)
+
+    fun trashProbeRepository(context: Context): TrashProbeRepository {
+        val appContext = context.applicationContext
+        val volumeEnumerator = VolumeEnumerator(appContext)
+        return TrashProbeRepositoryImpl(
+            volumeEnumerator = volumeEnumerator,
+            filesystemTrashScanner = FilesystemTrashScanner(volumeEnumerator),
+            mediaStoreTrashQuery = MediaStoreTrashQuery(appContext, appContext.packageName),
+        )
+    }
+
+    fun probeReportRepository(context: Context): ProbeReportRepository =
+        ProbeReportStore(context.applicationContext)
+
+    fun runPhase1ProbeUseCase(context: Context): RunPhase1ProbeUseCase {
+        val appContext = context.applicationContext
+        return RunPhase1ProbeUseCase(
+            trashProbeRepository = trashProbeRepository(appContext),
+            permissionRepository = permissionRepository(appContext),
+            ownPackage = appContext.packageName,
+            appVersion = appVersion(appContext),
+            deviceLabel = deviceLabel(),
+        )
+    }
+
+    fun exportProbeReportUseCase(context: Context): ExportProbeReportUseCase =
+        ExportProbeReportUseCase(probeReportRepository(context))
+
+    private fun appVersion(context: Context): String = runCatching {
+        val info = context.packageManager.getPackageInfo(context.packageName, 0)
+        val code = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+            info.longVersionCode
+        } else {
+            @Suppress("DEPRECATION")
+            info.versionCode.toLong()
+        }
+        "${info.versionName} ($code)"
+    }.getOrDefault("unknown")
+
+    private fun deviceLabel(): String =
+        "${Build.MANUFACTURER} ${Build.MODEL} / Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})"
+}
