@@ -70,10 +70,18 @@ false-claim count stayed at zero throughout:
    chars) still exist in a live row — not when any one of them does. A deleted message shares its
    `key_remote_jid` with live messages, so the old "any" rule would have suppressed every genuinely
    recovered message.
+4. **Printability.** A carved row is accepted only when every text value is fully printable (no
+   ISO control characters, ≤ 2048 chars). The previous rule tolerated 10 % control characters and a
+   4 KB limit, which let *shifted readings* through: a record read one byte off its start still fits
+   the schema, and its strings only differ by a control byte. This one was found by CI, not by the
+   prototype, and reproduced exactly by re-running the prototype with the loose rule:
+   `msgstore_like.db` 24 rows (14 real + 10 fragments) → **14**, `freelist.db` 70 → **66**.
+   Cost: a deleted multi-line row whose body contains a raw newline is not carved. That trade is
+   deliberate — a fragment presented as a message is worse than a missing one.
 
 Measured effect on `msgstore_like.db`: extra non-ground-truth rows **95 → 0**, deleted messages
 recovered **0/14 → 14/14**. No other fixture changed (still 0 extra rows except the six harmless
-`freelist.db` artefacts documented in Phase 2).
+`freelist.db` artefacts documented in Phase 2, which are truncated text and are not scored as rows).
 
 ## Measured results
 
@@ -120,6 +128,30 @@ Carver behaviour, each case a test:
 
 Nothing is merged into a single "recovered N files" number: files, images, messages and database rows
 stay four labelled lists.
+
+## Build proof (Phase 3)
+
+- code + engine revision + tests: commit `b13d87c` —
+  <https://github.com/saturogojo777/DR-RESTORE/actions/runs/51822413037> (success):
+  `assembleDebug` 3m 55s, `assembleDebugAndroidTest` 40s, `testDebugUnitTest` 35s,
+  APK 10,499,673 B sha256 `30237461a261fa55fe0fcec236b7adacf4754debd81ffd46882c846be8bc5de1`
+
+```
+com.drrestore.app.ProbeVerdictEvaluatorTest: 9 tests, 0 failed
+com.drrestore.app.data.carve.ImageCarverTest: 7 tests, 0 failed
+com.drrestore.app.data.carve.ImageRecoveryRepositoryImplTest: 6 tests, 0 failed
+com.drrestore.app.data.scan.FileRecoveryScannerTest: 6 tests, 0 failed
+com.drrestore.app.data.sqlite.DatabaseDiscoveryTest: 6 tests, 0 failed
+com.drrestore.app.data.sqlite.SqliteFormatTest: 7 tests, 0 failed
+com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest: 7 tests, 0 failed
+com.drrestore.app.domain.messages.MessageExtractorTest: 9 tests, 0 failed
+com.drrestore.app.domain.usecase.RunRecoveryScanUseCaseTest: 5 tests, 0 failed
+unit tests total: 62, failed: 0
+```
+
+Five earlier red runs (compile: TIFF offsets typed as `Long`; test helper vararg ordering; then three
+test-only failures) are what produced points 3 and 4 above — the engine changed because CI measured
+something the prototype had hidden, not because the tests were relaxed.
 
 ## Evidence limits
 
