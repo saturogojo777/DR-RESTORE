@@ -108,19 +108,26 @@ jobs:
           sleep 8
           adb logcat -d -s OwnerProbe:I | tail -10 | tee -a "$LOG" || true
 
-          echo "== Q2 decisive run: media permissions only, All-files revoked ==" | tee -a "$LOG"
+          capture() {   # $1 = test class, $2 = label
+            adb logcat -c || true
+            timeout 900 ./gradlew --no-daemon connectedDebugAndroidTest \
+              -Pandroid.testInstrumentationRunnerArguments.class="$1" \
+              -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
+              2>&1 | tail -40 | tee -a "$LOG" || true
+            adb logcat -d -s DRRestoreProbe:I TestRunner:I > "/tmp/logcat-$2.txt" || true
+            adb exec-out run-as com.drrestore.app cat files/probe-report.txt > "/tmp/report-$2.txt" 2>/dev/null || true
+            echo "---- $2 report bytes: $(wc -c < /tmp/report-$2.txt 2>/dev/null) ----" | tee -a "$LOG"
+          }
+
+          echo "== run A: All-files REVOKED (media permissions only) — decisive for Q2 ==" | tee -a "$LOG"
           adb shell appops set com.drrestore.app MANAGE_EXTERNAL_STORAGE deny || true
           adb shell appops get com.drrestore.app MANAGE_EXTERNAL_STORAGE | tee -a "$LOG" || true
-          timeout 900 ./gradlew --no-daemon connectedDebugAndroidTest \
-            -Pandroid.testInstrumentationRunnerArguments.class=com.drrestore.app.TrashProbeInstrumentedTest \
-            -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
-            2>&1 | tail -60 | tee -a "$LOG" || true
+          capture com.drrestore.app.TrashProbeInstrumentedTest revoked
 
-          echo "== also run the seeding probe with All-files granted (Q1 evidence) ==" | tee -a "$LOG"
+          echo "== run B: All-files GRANTED — decisive for Q1 ==" | tee -a "$LOG"
           adb shell appops set com.drrestore.app MANAGE_EXTERNAL_STORAGE allow || true
-          timeout 900 ./gradlew --no-daemon connectedDebugAndroidTest \
-            -Pandroid.testInstrumentationRunnerArguments.class=com.drrestore.app.SeedAndProbeTest \
-            2>&1 | tail -60 | tee -a "$LOG" || true
+          adb shell appops get com.drrestore.app MANAGE_EXTERNAL_STORAGE | tee -a "$LOG" || true
+          capture com.drrestore.app.SeedAndProbeTest granted
 
           echo "== pulling report ==" | tee -a "$LOG"
           adb exec-out run-as com.drrestore.app cat files/probe-report.txt > /tmp/probe-report.txt 2>/dev/null || true
@@ -138,14 +145,18 @@ jobs:
             echo "- run: $GITHUB_SERVER_URL/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID"
             echo "- commit: \`$GITHUB_SHA\`"
             echo
-            echo "## Probe report (pulled from the app)"
-            echo '```'
-            cat /tmp/probe-report.txt 2>/dev/null || echo "(no report file produced)"
-            echo '```'
-            echo "## Instrumentation logcat"
-            echo '```'
-            grep -E "DRRestoreProbe|TestRunner" /tmp/logcat.txt 2>/dev/null | tail -250 || echo "(no logcat)"
-            echo '```'
+            for label in revoked granted; do
+              echo "## Run: All-files $label"
+              echo
+              echo "### report file pulled from the app"
+              echo '```'
+              cat "/tmp/report-$label.txt" 2>/dev/null || echo "(no report file)"
+              echo '```'
+              echo "### logcat"
+              echo '```'
+              grep -E "DRRestoreProbe|TestRunner|OwnerProbe" "/tmp/logcat-$label.txt" 2>/dev/null | tail -160 || echo "(no logcat)"
+              echo '```'
+            done
             echo "## Emulator setup + gradle output"
             echo '```'
             tail -250 /tmp/emulator-run.log 2>/dev/null || echo "(no setup log)"

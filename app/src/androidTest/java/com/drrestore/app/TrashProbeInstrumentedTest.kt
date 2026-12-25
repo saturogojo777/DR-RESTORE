@@ -1,5 +1,6 @@
 package com.drrestore.app
 
+import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import com.drrestore.app.di.ServiceLocator
@@ -27,9 +28,9 @@ class TrashProbeInstrumentedTest {
         val rendered = ProbeReportFormatter.render(report)
 
         java.io.File(context.filesDir, "probe-report.txt").writeText(rendered)
-        println("===== DR-RESTORE PROBE BEGIN =====")
-        println(rendered)
-        println("===== DR-RESTORE PROBE END =====")
+        Log.i("DRRestoreProbe", "===== DR-RESTORE PROBE BEGIN =====")
+        rendered.lines().forEach { Log.i("DRRestoreProbe", it) }
+        Log.i("DRRestoreProbe", "===== DR-RESTORE PROBE END =====")
 
         assertTrue("report must contain the access snapshot", rendered.contains("access: sdk="))
         assertTrue("both questions must be answered", report.answers.size == 2)
