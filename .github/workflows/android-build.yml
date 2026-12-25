@@ -7,6 +7,11 @@ on:
 permissions:
   contents: write
 
+# Both workflows push their logs to the same branch; serialize them.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   build:
     # CI pushes its own log back with "[ci skip]" in the message; do not loop on it.
@@ -76,7 +81,8 @@ jobs:
             echo "no CI log change"
           else
             git commit -m "ci: build log for $GITHUB_SHA [ci skip]"
-            git push
+            git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
+            git push || { sleep 5; git pull --rebase --autostash origin "${GITHUB_REF_NAME}"; git push; } || echo "push failed; log stays in the workflow run"
           fi
 
       - name: Upload debug APK

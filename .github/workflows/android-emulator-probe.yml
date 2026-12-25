@@ -10,6 +10,10 @@ on:
 permissions:
   contents: write
 
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   emulator-probe:
     if: ${{ !contains(github.event.head_commit.message, '[ci skip]') }}
@@ -54,12 +58,16 @@ jobs:
           echo "== starting emulator ==" | tee -a "$LOG"
           "$SDK"/emulator/emulator -version 2>&1 | head -3 | tee -a "$LOG" || true
           nohup "$SDK"/emulator/emulator -avd probe34 -no-window -no-audio -no-boot-anim \
-            -no-snapshot -gpu swiftshader_indirect -camera-back none -netdelay none -netspeed full \
+            -no-snapshot -wipe-data -gpu swiftshader_indirect -camera-back none \
+            -memory 2048 -cores 2 -netdelay none -netspeed full \
             > /tmp/emulator-stdout.log 2>&1 &
           export PATH="$SDK/platform-tools:$PATH"
           adb start-server
           sleep 5
           "$SDK"/emulator/emulator -accel-check 2>&1 | tee -a "$LOG" || true
+          sleep 20
+          pgrep -l qemu || echo "NO QEMU PROCESS" | tee -a "$LOG"
+          tail -30 /tmp/emulator-stdout.log | tee -a "$LOG" || true
           if ! timeout 300 adb wait-for-device; then
             echo "ADB NEVER SAW A DEVICE" | tee -a "$LOG"
             tail -80 /tmp/emulator-stdout.log | tee -a "$LOG" || true
