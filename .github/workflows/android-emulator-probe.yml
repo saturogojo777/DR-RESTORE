@@ -108,12 +108,17 @@ jobs:
           sleep 8
           adb logcat -d -s OwnerProbe:I | tail -10 | tee -a "$LOG" || true
 
+          : > /tmp/failures.txt
           capture() {   # $1 = test class, $2 = label
             adb logcat -c || true
-            timeout 900 ./gradlew --no-daemon connectedDebugAndroidTest \
+            local out
+            out=$(timeout 900 ./gradlew --no-daemon connectedDebugAndroidTest \
               -Pandroid.testInstrumentationRunnerArguments.class="$1" \
-              -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true \
-              2>&1 | tail -40 | tee -a "$LOG" || true
+              -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true 2>&1 | tail -40)
+            printf '%s\n' "$out" >> "$LOG"
+            if printf '%s\n' "$out" | grep -qE "There (was|were) [1-9][0-9]* failure"; then
+              echo "$2 ($1) reported failing tests" >> /tmp/failures.txt
+            fi
             adb logcat -d -s DRRestoreProbe:I TestRunner:I > "/tmp/logcat-$2.txt" || true
             adb exec-out run-as com.drrestore.app cat files/probe-report.txt > "/tmp/report-$2.txt" 2>/dev/null || true
             echo "---- $2 report bytes: $(wc -c < /tmp/report-$2.txt 2>/dev/null) ----" | tee -a "$LOG"
@@ -171,6 +176,11 @@ jobs:
             echo '```'
             grep -E "DRRestoreProbe|TestRunner" /tmp/logcat-phase3.txt 2>/dev/null | tail -120 || echo "(no logcat)"
             echo '```'
+            echo "## Instrumented tests that reported failures"
+            echo
+            echo '```'
+            cat /tmp/failures.txt 2>/dev/null || echo "(none)"
+            echo '```'
             echo "## Emulator setup + gradle output"
             echo '```'
             tail -250 /tmp/emulator-run.log 2>/dev/null || echo "(no setup log)"
@@ -184,4 +194,11 @@ jobs:
           git commit -m "ci: emulator probe output [ci skip]"
           git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true
           git push || echo "push failed"
+          # the log is committed first, then the job is allowed to fail: a green check on a run
+          # whose instrumentation tests failed would be a lie, and the log alone does not fix that
+          if [ -s /tmp/failures.txt ]; then
+            echo "::error::instrumented tests failed on the emulator"
+            cat /tmp/failures.txt
+            exit 1
+          fi
           exit 0

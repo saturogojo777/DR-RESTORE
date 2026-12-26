@@ -9,6 +9,7 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
+import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import com.drrestore.app.di.ServiceLocator
@@ -217,14 +218,36 @@ class RecoverScanInstrumentedTest {
         assertTrue("Recover tab did not open", device.wait(Until.hasObject(By.text("Recovery scan")), 30_000))
         device.findObject(By.text("Run scan")).click()
 
-        // the scan walks shared storage; on an emulator that takes seconds, on a phone minutes
-        val sawImages = device.wait(Until.hasObject(By.textStartsWith("Images (")), 240_000)
-        val sawMessages = device.wait(Until.hasObject(By.textStartsWith("Messages (")), 60_000)
-        val summary = device.findObjects(By.textStartsWith("images carved:")).map { it.text }
-        Log.i(TAG, "UI: images section=$sawImages messages section=$sawMessages summary=$summary")
-        assertTrue("the Recover screen never showed the Images section", sawImages)
-        assertTrue("the Recover screen never showed the Messages section", sawMessages)
-        assertTrue("summary line missing: $summary", summary.isNotEmpty())
+        // the summary card is rendered as soon as the scan returns; it is the signal that the
+        // pipeline finished, and it must already mention the carved photo and the messages
+        assertTrue(
+            "the scan never returned a report",
+            device.wait(Until.hasObject(By.textStartsWith("messages:")), 240_000),
+        )
+        val imageSummary = device.findObjects(By.textStartsWith("images carved:")).map { it.text }
+        val messageSummary = device.findObjects(By.textStartsWith("messages:")).map { it.text }
+        Log.i(TAG, "UI summary: images=$imageSummary messages=$messageSummary")
+        assertTrue("summary must report the carved photo, got $imageSummary",
+            imageSummary.any { it.contains("images carved: 1") })
+        assertTrue("summary must report messages, got $messageSummary",
+            messageSummary.any { !it.startsWith("messages: 0") })
+
+        // the two Phase 3 sections sit below the fold, so scroll until they are on screen
+        assertTrue("Images section never appeared", device.waitFor(By.textStartsWith("Images ("), 120_000))
+        assertTrue("a carved image row is missing", device.waitFor(By.textContains("sha256 "), 60_000))
+        assertTrue("Messages section never appeared", device.waitFor(By.textStartsWith("Messages ("), 120_000))
+        assertTrue("a recovered message row is missing", device.waitFor(By.textContains("DRR-"), 60_000))
+    }
+
+    /** Scrolls the Recover screen until [selector] matches, or the timeout expires. */
+    private fun UiDevice.waitFor(selector: BySelector, timeoutMs: Long): Boolean {
+        val deadline = System.currentTimeMillis() + timeoutMs
+        while (System.currentTimeMillis() < deadline) {
+            if (hasObject(selector)) return true
+            swipe(width / 2, (height * 0.78).toInt(), width / 2, (height * 0.22).toInt(), 24)
+            Thread.sleep(700)
+        }
+        return hasObject(selector)
     }
 
     // ------------------------------------------------------------------ report
