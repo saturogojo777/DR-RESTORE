@@ -257,9 +257,13 @@ class RecoverScanInstrumentedTest {
             .performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("@s.whatsapp.net", substring = true).onFirst()
             .performScrollTo().assertIsDisplayed()
-        // the browser opens collapsed on purpose: a body must only appear once its chat is tapped
-        composeRule.onAllNodesWithText("DRR-", substring = true).assertCountEquals(0)
+        // The browser opens collapsed on purpose. "DRR-" alone is not a usable signal: the raw row
+        // list in the Databases section also shows bodies. A browser row is the only place that
+        // renders a timestamp next to the table and source, so that is what is counted.
+        composeRule.onAllNodesWithText("· message [", substring = true).assertCountEquals(0)
         composeRule.onAllNodesWithText("@s.whatsapp.net", substring = true).onFirst().performClick()
+        composeRule.onAllNodesWithText("· message [", substring = true).onFirst()
+            .performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("DRR-", substring = true).onFirst()
             .performScrollTo().assertIsDisplayed()
     }
