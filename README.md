@@ -16,6 +16,7 @@ out of scope for now (decided before Phase 1).
 | 2b | File-level pipelines (trash names, OEM bins, thumbnail caches, hidden folders) + DB discovery joined into one report, shown in a Recover tab | done — see [`PHASE2_NOTES.md`](PHASE2_NOTES.md#phase-2b--file-pipelines-and-the-recover-screen) |
 | 3 | Photo/JPEG carving (marker chain + EXIF `IFD1` thumbnails + PNG) and message extraction from recovered rows, shown in the Recover tab | done — measured on unit fixtures and on an emulator (4096-byte pages, 40/40 messages, 0/160 false claims); see [`PHASE3_NOTES.md`](PHASE3_NOTES.md#device-validation-emulator-api-34) |
 | 4 | Recovered messages browsed as conversations (WhatsApp vs SMS/MMS), collapsed by default, with unusable timestamps labelled instead of invented | done — [`PHASE4_NOTES.md`](PHASE4_NOTES.md) |
+| 5 | Export the report out of the app: text, JSON and CSV written to `Download/DR-Restore`, with the destination and byte count shown on screen | done — [`PHASE5_NOTES.md`](PHASE5_NOTES.md) |
 
 ## Build
 
@@ -67,6 +68,32 @@ tab shows a collapsed chat list — `Messages (40) · WhatsApp 20 chats` — and
 A timestamp that cannot be real is shown as `unusable timestamp (…)` rather than formatted into a
 plausible date. See [`PHASE4_NOTES.md`](PHASE4_NOTES.md).
 
+## What Phase 5 adds
+
+The report can leave the phone (`domain/export/`, `data/export/`). A new card at the top of the Recover
+tab writes the scan on screen in three formats:
+
+- **Text report** — totals, carved images with sha256/offset/dimensions, every chat with its messages,
+  each scanned database with page size, pages, WAL frames, journal pages and rows-per-source, the
+  skipped files *with their reasons*, and a LIMITS section. Timestamps are rendered in the device zone
+  and labelled as such.
+- **JSON** — the same data as `images[]`, `threads[].messages[]`, `databases[]`, `skipped[]`, `notes[]`,
+  with raw epoch milliseconds next to UTC timestamps.
+- **CSV (messages)** — `platform,conversation,timestamp_iso,timestamp_ms,body,table,source`, one row per
+  message. Escaped by hand (RFC 4180) because a recovered WhatsApp body routinely contains commas,
+  quotes and newlines.
+
+On Android 10+ the file is published into `Download/DR-Restore/` through `MediaStore` (with `IS_PENDING`
+so a half-written file never appears); on 8–9 it goes to the app's external files dir and is exposed by
+a `FileProvider`. The name carries a UTC timestamp, and the card shows `saved: <format>: <bytes> B →
+<path>` plus the content URI, so a silent write cannot happen. The app warns, in the card, that the file
+is plain-text personal data.
+
+Measured on the emulator: text 4772 B / 87 lines, JSON 8226 B / 94 lines, CSV 4447 B / 41 lines
+(1 header + 40 messages), each read back through its own content URI at exactly the reported size and
+`MediaStore` agreeing on the size; unit suite 84 tests / 0 failed. Details, including what is *not*
+proven (API 26–28 branch, real-device behaviour), are in [`PHASE5_NOTES.md`](PHASE5_NOTES.md).
+
 ## What the Phase 1 app does
 
 One screen, one job: answer two open questions from RESEARCH §5 **on the device it runs on**, read-only.
@@ -90,6 +117,7 @@ app/src/main/java/com/drrestore/app/
 ├── domain/
 │   ├── model/                   # AccessSnapshot, ProbeRun, ProbeAnswer, scan results
 │   ├── repository/              # TrashProbeRepository, PermissionRepository, ProbeReportRepository
+│   ├── export/                  # RecoveryExporter (text/JSON/CSV), ExportResult
 │   ├── usecase/                 # RunPhase1ProbeUseCase, ExportProbeReportUseCase
 │   ├── eval/                    # ProbeVerdictEvaluator — pure, unit-tested verdict logic
 │   └── format/                  # ProbeReportFormatter — plain-text report
