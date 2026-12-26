@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
@@ -27,6 +28,9 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import com.drrestore.app.domain.export.ExportResult
+import com.drrestore.app.domain.export.ShareRequest
+import com.drrestore.app.ui.export.ExportShare
 import com.drrestore.app.ui.probe.ProbeScreen
 import com.drrestore.app.ui.probe.ProbeViewModel
 import com.drrestore.app.ui.recovery.RecoveryScreen
@@ -73,6 +77,7 @@ private fun RecoveryRoute() {
         onOpenAllFilesSettings = { openAllFilesSettings(context) },
         onRunScan = viewModel::runScan,
         onExport = viewModel::export,
+        onShare = { result -> shareExportFile(context, result) },
     )
 }
 
@@ -126,6 +131,22 @@ private fun openAllFilesSettings(context: Context) {
             runCatching {
                 context.startActivity(Intent(Settings.ACTION_MANAGE_ALL_FILES_ACCESS_PERMISSION))
             }
+        }
+}
+
+private fun shareExportFile(context: Context, result: ExportResult) {
+    val chooser = ExportShare.chooser(
+        request = ShareRequest.of(result),
+        title = context.getString(R.string.share_export_chooser),
+    )
+    runCatching { context.startActivity(chooser) }
+        .onFailure { throwable ->
+            // A phone with no app that accepts this type would otherwise fail silently.
+            Toast.makeText(
+                context,
+                context.getString(R.string.share_export_failed, throwable.javaClass.simpleName),
+                Toast.LENGTH_LONG,
+            ).show()
         }
 }
 

@@ -1,4 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DR-RESTORE</string>
+    <string name="share_export_chooser">Share the export</string>
+    <string name="share_export_failed">No app could receive the file (%1$s)</string>
 </resources>

@@ -1,6 +1,7 @@
 package com.drrestore.app
 
 import android.database.sqlite.SQLiteDatabase
+import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
 import android.graphics.Bitmap
@@ -22,9 +23,12 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.drrestore.app.di.ServiceLocator
+import com.drrestore.app.ui.export.ExportShare
 import com.drrestore.app.ui.recovery.RecoveryScreen
 import com.drrestore.app.ui.recovery.RecoveryUiState
 import com.drrestore.app.domain.export.ExportFormat
+import com.drrestore.app.domain.export.ExportResult
+import com.drrestore.app.domain.export.ShareRequest
 import com.drrestore.app.domain.model.ImageEvidence
 import com.drrestore.app.domain.model.RecoveryReport
 import kotlinx.coroutines.runBlocking
@@ -245,6 +249,7 @@ class RecoverScanInstrumentedTest {
         // reports intent through callbacks. This holder performs the same transitions the
         // ViewModel performs, so the export card is driven for real.
         var state by mutableStateOf(RecoveryUiState(access = access, report = report))
+        val shared = mutableListOf<ExportResult>()
         composeRule.setContent {
             MaterialTheme {
                 RecoveryScreen(
@@ -252,6 +257,7 @@ class RecoverScanInstrumentedTest {
                     onRefreshAccess = {},
                     onOpenAllFilesSettings = {},
                     onRunScan = {},
+                    onShare = { result -> shared += result },
                     onExport = { format ->
                         if (state.exporting == null) {
                             state = state.copy(exporting = format, exportError = null)
@@ -323,6 +329,23 @@ class RecoverScanInstrumentedTest {
             ) ?: error("MediaStore query refused")
             cursor.use { assertTrue("MediaStore must list $name after the tap", it.moveToFirst()) }
         }
+        // ---- share: the button must hand the very same result to the caller, and that result must
+        // build an intent carrying the file the card just named
+        composeRule.onNodeWithText("Share\u2026").performScrollTo().performClick()
+        composeRule.waitForIdle()
+        assertEquals("the share button must fire once", 1, shared.size)
+        assertEquals("the share must be for the file on screen", exported, shared.single())
+        val handoff = ExportShare.intent(ShareRequest.of(shared.single()))
+        assertEquals(Intent.ACTION_SEND, handoff.action)
+        assertEquals("text/plain", handoff.type)
+        assertEquals(Uri.parse(exported.uri), handoff.getParcelableExtra(Intent.EXTRA_STREAM))
+        assertTrue(handoff.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0)
+        Log.i(
+            TAG,
+            "ui share: ${handoff.type} -> ${handoff.getParcelableExtra<Uri>(Intent.EXTRA_STREAM)} " +
+                "targets=${context().packageManager.queryIntentActivities(handoff, 0).size}",
+        )
+
         Log.i(TAG, "ui export: ${exported.summary}")
         File(context().filesDir, "recover-ui-export.txt").writeText(
             buildString {
@@ -393,6 +416,36 @@ class RecoverScanInstrumentedTest {
         )
         assertTrue(json.count { it == '{' } == json.count { it == '}' })
         lines += "json braces balanced: ${json.count { it == '{' }} pairs"
+
+        // ---- the share handoff: what another app would actually receive
+        results.forEach { result ->
+            val request = ShareRequest.of(result)
+            val intent = ExportShare.intent(request)
+            assertEquals(Intent.ACTION_SEND, intent.action)
+            assertEquals(
+                "the share must keep the export's own mime type",
+                result.format.mimeType,
+                intent.type,
+            )
+            assertEquals(
+                "the share must carry the export uri",
+                Uri.parse(result.uri),
+                intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM),
+            )
+            assertTrue(
+                "the receiving app must be allowed to read that uri",
+                intent.flags and Intent.FLAG_GRANT_READ_URI_PERMISSION != 0,
+            )
+            assertEquals(1, intent.clipData?.itemCount)
+            assertEquals(Uri.parse(result.uri), intent.clipData?.getItemAt(0)?.uri)
+            assertTrue(intent.hasExtra(Intent.EXTRA_SUBJECT))
+            val targets = context().packageManager.queryIntentActivities(intent, 0).size
+            lines += "share ${result.format.name}: type=${intent.type} targets=$targets"
+            Log.i(TAG, "share ${result.format.name}: type=${intent.type} targets=$targets")
+        }
+        val chooser = ExportShare.chooser(ShareRequest.of(csv), "Share the export")
+        assertEquals(Intent.ACTION_CHOOSER, chooser.action)
+        assertTrue("a chooser must wrap the send intent", chooser.hasExtra(Intent.EXTRA_INTENT))
 
         // ... and MediaStore must agree about its size
         val name = csv.displayPath.substringAfterLast('/')

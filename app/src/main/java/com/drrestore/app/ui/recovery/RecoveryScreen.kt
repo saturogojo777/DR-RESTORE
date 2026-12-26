@@ -27,6 +27,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.drrestore.app.domain.export.ExportFormat
+import com.drrestore.app.domain.export.ExportResult
 import com.drrestore.app.domain.messages.MessageThreads
 import com.drrestore.app.domain.model.CarvedImageRef
 import com.drrestore.app.domain.model.DatabaseRecovery
@@ -48,6 +49,7 @@ fun RecoveryScreen(
     onOpenAllFilesSettings: () -> Unit,
     onRunScan: () -> Unit,
     onExport: (ExportFormat) -> Unit = {},
+    onShare: (ExportResult) -> Unit = {},
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -97,7 +99,7 @@ fun RecoveryScreen(
             }
 
             state.report?.let { report ->
-                ExportCard(state = state, onExport = onExport)
+                ExportCard(state = state, onExport = onExport, onShare = onShare)
                 ReportBody(report)
             }
         }
@@ -110,7 +112,11 @@ fun RecoveryScreen(
  * with the path it went to instead of a silent toast.
  */
 @Composable
-private fun ExportCard(state: RecoveryUiState, onExport: (ExportFormat) -> Unit) {
+private fun ExportCard(
+    state: RecoveryUiState,
+    onExport: (ExportFormat) -> Unit,
+    onShare: (ExportResult) -> Unit,
+) {
     Card(modifier = Modifier.fillMaxWidth()) {
         Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
             Text("Export", style = MaterialTheme.typography.titleSmall)
@@ -138,6 +144,13 @@ private fun ExportCard(state: RecoveryUiState, onExport: (ExportFormat) -> Unit)
             state.lastExport?.let { result ->
                 Text("saved: ${result.summary}", style = MaterialTheme.typography.bodySmall)
                 Text(result.uri, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+                OutlinedButton(onClick = { onShare(result) }) {
+                    Text("Share…")
+                }
+                Text(
+                    "Hands the file itself to the app you pick; nothing is copied or re-uploaded by us.",
+                    style = MaterialTheme.typography.bodySmall,
+                )
             }
             state.exportError?.let { error ->
                 Text(
