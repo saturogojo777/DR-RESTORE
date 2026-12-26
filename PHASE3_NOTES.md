@@ -153,13 +153,48 @@ Five earlier red runs (compile: TIFF offsets typed as `Long`; test helper vararg
 test-only failures) are what produced points 3 and 4 above — the engine changed because CI measured
 something the prototype had hidden, not because the tests were relaxed.
 
+## Device validation (emulator, API 34)
+
+`app/src/androidTest/.../RecoverScanInstrumentedTest.kt` seeds a deleted WhatsApp-shaped database and
+a photo renamed into MediaStore's trash, then runs the **production** use case over shared storage.
+Emulator run <https://github.com/saturogojo777/DR-RESTORE/actions/runs/51887711457> (success,
+commit `11f7397`), device `sdk_gphone64_x86_64 / Android 14 (API 34)`:
+
+| What | Measured on the emulator |
+|---|---|
+| Database written by Android's own SQLite | **pageSize 4096**, 8 pages, tables `[android_metadata, chat, message]` |
+| Deleted messages (200 rows, 40 deleted, `secure_delete` off) | **40/40 recovered — 100 %** |
+| Live messages reported as recovered | **0/160** |
+| Rows by source | `PAGE_CARVE=39`, `FILE_CARVE=2` |
+| Seeded JPEG in `.trashed-*`, also copied into `.thumbnails` | **1** carved image, 320×240, sha256 `a229a27d54b2…`, 55,482 B |
+| Files carved / skipped / bytes read | 7 / 0 / 112,594 B |
+| Scan duration | 1,337 ms |
+
+The Recover screen itself is asserted through Compose semantics: the screen is rendered with the
+report that the device produced, and `performScrollTo()` + `assertIsDisplayed()` confirm the
+`Images (1)` and `Messages (40)` sections, one carved-image row (matching the seeded SHA-256) and one
+message row are reachable and visible.
+
+This closes the 4096-byte-page question left open in Phase 2: the engine parses the page size from the
+header and recovers from pages Android wrote, not only from generated 1024-byte fixtures.
+
+Two failures on the way, both fixed rather than papered over: UiAutomator text search never saw the
+below-the-fold sections (replaced with Compose semantics), and the emulator workflow swallowed
+instrumented failures (`gradle | tail || true`), so a red test still produced a green job. `capture()`
+now records `There was N failure(s)` and `BUILD FAILED`, the log is committed first, and the job then
+exits 1.
+
 ## Evidence limits
 
-- Fixtures only. The database numbers come from `tools/make_fixtures.py` (1024-byte pages, temp
-  directories, `secure_delete` off except where stated). The image numbers come from JPEG/PNG streams
-  built inside the tests. **No real photo, no real `msgstore.db`, no physical device.**
-- The Recover tab, including the two new sections, has **never been run on a device** or emulator.
-  It compiles and its logic is unit-tested; that is a different claim.
+- Databases: generated fixtures (`tools/make_fixtures.py`, 1024-byte pages) **plus** one database
+  written by Android's SQLite on an emulator (4096-byte pages). Images: byte-built test streams plus
+  one real `Bitmap`-compressed JPEG on the emulator.
+- **No physical device and no real `msgstore.db`.** The emulator has a nearly empty sdcard, so the
+  scan budgets (150k entries / 25 s / 6 databases) were never stressed; a real phone with 30k photos
+  is a different test.
+- The seeded photo was never actually deleted through MediaStore — it was renamed to the trash-name
+  pattern, which is the state a trashed photo is in. What MediaStore does to the bytes afterwards
+  (ext4/f2fs allocation, block discard) is not modelled by an emulator file on the sdcard.
 - WhatsApp's real schema is wider than the fixture (`message_media`, `messages_quotes`,
   `message_add_on`, …). Rows from those tables are recovered as rows, but only name-mapped into
   messages when they carry one of the body columns above.

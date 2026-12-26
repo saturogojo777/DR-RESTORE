@@ -14,7 +14,7 @@ out of scope for now (decided before Phase 1).
 | 1 | Project skeleton + clean-arch layers + on-device probe for RESEARCH §5 Q1/Q2 | done — [`PHASE1_FINDINGS.md`](PHASE1_FINDINGS.md) |
 | 2 | SQLite recovery engine: freelist, freeblocks/page slack, superseded WAL frames, hot journal — measured on ground-truth fixtures | engine + tests done — [`PHASE2_NOTES.md`](PHASE2_NOTES.md) |
 | 2b | File-level pipelines (trash names, OEM bins, thumbnail caches, hidden folders) + DB discovery joined into one report, shown in a Recover tab | done — see [`PHASE2_NOTES.md`](PHASE2_NOTES.md#phase-2b--file-pipelines-and-the-recover-screen) |
-| 3 | Photo/JPEG carving (marker chain + EXIF `IFD1` thumbnails + PNG) and message extraction from recovered rows, shown in the Recover tab | engine + tests done, device run pending — [`PHASE3_NOTES.md`](PHASE3_NOTES.md) |
+| 3 | Photo/JPEG carving (marker chain + EXIF `IFD1` thumbnails + PNG) and message extraction from recovered rows, shown in the Recover tab | done — measured on unit fixtures and on an emulator (4096-byte pages, 40/40 messages, 0/160 false claims); see [`PHASE3_NOTES.md`](PHASE3_NOTES.md#device-validation-emulator-api-34) |
 
 ## Build
 
@@ -54,7 +54,8 @@ inside files that survived. Every candidate must pass a full marker/chunk chain,
 deduplicated by SHA-256, and a thumbnail is never counted as a photo. Recovered database rows are
 mapped to messages by column name (`data`/`body`/`text` …, `key_remote_jid`/`address` …, `timestamp`/
 `date` …), with SMS seconds normalised to milliseconds. See [`PHASE3_NOTES.md`](PHASE3_NOTES.md) for
-the measured table and the evidence limits (fixtures only — no device run yet).
+the measured table, the emulator run (4096-byte pages, 40/40 deleted messages, 0/160 live claimed)
+and the evidence limits (no physical device yet).
 
 ## What the Phase 1 app does
 
