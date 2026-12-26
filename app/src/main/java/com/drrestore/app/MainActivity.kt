@@ -7,6 +7,7 @@ import android.net.Uri
 import android.os.Build
 import android.os.Bundle
 import android.provider.Settings
+import android.util.Log
 import android.widget.Toast
 import androidx.activity.ComponentActivity
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -47,6 +48,7 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         pendingImports.value = sharedUris(intent)
+        Log.i(TAG, "onCreate intent=${intent?.action} shared=${pendingImports.value}")
         setContent {
             DrRestoreTheme {
                 AppRoot(pendingImports = pendingImports, onImportsConsumed = { pendingImports.value = emptyList() })
@@ -58,7 +60,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         // a second share while the app is open: same path as the first one
-        sharedUris(intent).takeIf { it.isNotEmpty() }?.let { pendingImports.value = it }
+        val shared = sharedUris(intent)
+        Log.i(TAG, "onNewIntent intent=${intent.action} shared=$shared")
+        shared.takeIf { it.isNotEmpty() }?.let { pendingImports.value = it }
     }
 
     /** `ACTION_SEND`, `ACTION_SEND_MULTIPLE` and `ACTION_VIEW` all end up as a list of URIs. */
@@ -73,6 +77,10 @@ class MainActivity : ComponentActivity() {
             else -> emptyList()
         }
         return uris.map { it.toString() }
+    }
+
+    private companion object {
+        const val TAG = "DRRestoreImport"
     }
 }
 
@@ -121,6 +129,7 @@ private fun RecoveryRoute(
     // consume the hand-over exactly once, so a recomposition cannot import the same file twice
     LaunchedEffect(incoming) {
         if (incoming.isNotEmpty()) {
+            Log.i("DRRestoreImport", "recover route consuming $incoming")
             onImportsConsumed()
             viewModel.importDatabase(incoming)
         }

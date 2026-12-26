@@ -204,7 +204,7 @@ jobs:
             echo '```'
             echo "### logcat"
             echo '```'
-            grep -E "DRRestoreProbe|TestRunner" /tmp/logcat-phase3.txt 2>/dev/null | tail -160 || echo "(no logcat)"
+            grep -E "DRRestoreProbe|DRRestoreImport|TestRunner" /tmp/logcat-phase3.txt 2>/dev/null | tail -200 || echo "(no logcat)"
             echo '```'
             echo "## Instrumented tests that reported failures"
             echo

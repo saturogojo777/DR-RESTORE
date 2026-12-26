@@ -3,6 +3,7 @@ package com.drrestore.app.data.import
 import android.content.Context
 import android.net.Uri
 import android.provider.OpenableColumns
+import android.util.Log
 import com.drrestore.app.domain.import.ImportOutcome
 import com.drrestore.app.domain.import.ImportedDatabase
 import com.drrestore.app.domain.repository.DatabaseImportRepository
@@ -37,6 +38,7 @@ class DatabaseImportRepositoryImpl(
                 ?: return@withContext ImportOutcome.Rejected("that is not a file this app can open: $uri")
             Source(uri = uri, parsed = parsed, displayName = displayName(parsed))
         }
+        Log.i(TAG, "sources=${sources.map { it.displayName }}")
         val database = sources.firstOrNull { !ImportNaming.isSibling(ImportNaming.sanitize(it.displayName)) }
             ?: return@withContext ImportOutcome.Rejected(
                 "only a -wal/-journal/-shm file was handed over: share the database file itself with it",
@@ -56,6 +58,7 @@ class DatabaseImportRepositoryImpl(
                 target = File(dir, base),
                 maxBytes = FileImporter.DATABASE_MAX_BYTES,
             )
+            Log.i(TAG, "copied ${copy.file.name} ${copy.bytes} B to ${dir.path}")
             val header = readHeader(copy.file)
             if (!FileImporter.looksLikeSqlite(header)) {
                 dir.deleteRecursively()
@@ -139,5 +142,6 @@ class DatabaseImportRepositoryImpl(
 
     companion object {
         const val DIRECTORY = "imports"
+        private const val TAG = "DRRestoreImport"
     }
 }

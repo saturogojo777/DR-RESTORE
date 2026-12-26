@@ -1,7 +1,9 @@
 package com.drrestore.app.ui.recovery
 
 import android.content.Context
+import android.util.Log
 import androidx.lifecycle.ViewModel
+import android.util.Log
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
@@ -83,15 +85,21 @@ class RecoveryViewModel(
      */
     fun importDatabase(uris: List<String>) {
         if (uris.isEmpty() || _state.value.importing) return
+        Log.i("DRRestoreImport", "importDatabase($uris)")
         _state.update { it.copy(importing = true, importError = null) }
         viewModelScope.launch {
             when (val outcome = runCatching { scanImportedDatabase(uris) }.getOrElse { throwable ->
                 ImportedScanOutcome.Rejected(throwable.message ?: throwable.javaClass.simpleName)
             }) {
-                is ImportedScanOutcome.Scanned ->
+                is ImportedScanOutcome.Scanned -> {
+                    Log.i("DRRestoreImport", "import scanned: ${outcome.scan.database.localPath} " +
+                        "messages=${outcome.scan.messages.size}")
                     _state.update { it.copy(importing = false, imported = outcome.scan, importError = null) }
-                is ImportedScanOutcome.Rejected ->
+                }
+                is ImportedScanOutcome.Rejected -> {
+                    Log.i("DRRestoreImport", "import rejected: ${outcome.reason}")
                     _state.update { it.copy(importing = false, importError = outcome.reason) }
+                }
             }
         }
     }
