@@ -15,6 +15,7 @@ out of scope for now (decided before Phase 1).
 | 2 | SQLite recovery engine: freelist, freeblocks/page slack, superseded WAL frames, hot journal — measured on ground-truth fixtures | engine + tests done — [`PHASE2_NOTES.md`](PHASE2_NOTES.md) |
 | 2b | File-level pipelines (trash names, OEM bins, thumbnail caches, hidden folders) + DB discovery joined into one report, shown in a Recover tab | done — see [`PHASE2_NOTES.md`](PHASE2_NOTES.md#phase-2b--file-pipelines-and-the-recover-screen) |
 | 3 | Photo/JPEG carving (marker chain + EXIF `IFD1` thumbnails + PNG) and message extraction from recovered rows, shown in the Recover tab | done — measured on unit fixtures and on an emulator (4096-byte pages, 40/40 messages, 0/160 false claims); see [`PHASE3_NOTES.md`](PHASE3_NOTES.md#device-validation-emulator-api-34) |
+| 4 | Recovered messages browsed as conversations (WhatsApp vs SMS/MMS), collapsed by default, with unusable timestamps labelled instead of invented | done — [`PHASE4_NOTES.md`](PHASE4_NOTES.md) |
 
 ## Build
 
@@ -56,6 +57,15 @@ mapped to messages by column name (`data`/`body`/`text` …, `key_remote_jid`/`a
 `date` …), with SMS seconds normalised to milliseconds. See [`PHASE3_NOTES.md`](PHASE3_NOTES.md) for
 the measured table, the emulator run (4096-byte pages, 40/40 deleted messages, 0/160 live claimed)
 and the evidence limits (no physical device yet).
+
+## What Phase 4 adds
+
+Recovered messages are grouped into the chats they came from (`domain/messages/MessageThreads.kt`):
+platform inferred from the table name (`sms`/`mms` vs `message`), conversation from the row's
+conversation column, newest first inside a chat and platform-then-recency between chats. The Recover
+tab shows a collapsed chat list — `Messages (40) · WhatsApp 20 chats` — and opens one chat at a time.
+A timestamp that cannot be real is shown as `unusable timestamp (…)` rather than formatted into a
+plausible date. See [`PHASE4_NOTES.md`](PHASE4_NOTES.md).
 
 ## What the Phase 1 app does
 
