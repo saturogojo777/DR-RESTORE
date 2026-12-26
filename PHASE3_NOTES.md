@@ -149,6 +149,14 @@ com.drrestore.app.domain.usecase.RunRecoveryScanUseCaseTest: 5 tests, 0 failed
 unit tests total: 62, failed: 0
 ```
 
+- device validation + docs: commit `1c30aff` —
+  <https://github.com/saturogojo777/DR-RESTORE/actions/runs/51890128822> (success):
+  `assembleDebug` 3m 14s, `assembleDebugAndroidTest` 43s, `testDebugUnitTest` 30s,
+  62 tests / 0 failed, APK 10,499,896 B sha256
+  `ce5ac2260af8f7aa287896e4d4294557cf63db5442773fa2c39aef25b4dc4785`;
+  emulator run <https://github.com/saturogojo777/DR-RESTORE/actions/runs/51887711457> (success,
+  3 suites, 0 failed)
+
 Five earlier red runs (compile: TIFF offsets typed as `Long`; test helper vararg ordering; then three
 test-only failures) are what produced points 3 and 4 above — the engine changed because CI measured
 something the prototype had hidden, not because the tests were relaxed.
