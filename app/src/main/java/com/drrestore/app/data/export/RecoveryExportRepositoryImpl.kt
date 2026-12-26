@@ -33,7 +33,7 @@ import java.util.Locale
  */
 class RecoveryExportRepositoryImpl(
     private val context: Context,
-    private val exporter: RecoveryExporter = RecoveryExporter(),
+    private val exporter: RecoveryExporter = RecoveryExporter,
     private val now: () -> Long = System::currentTimeMillis,
     private val zone: ZoneId = ZoneId.systemDefault(),
 ) : RecoveryExportRepository {
