@@ -77,7 +77,7 @@ class FileImporterTest {
 
     @Test
     fun `the target directory is created if the caller did not make it`() {
-        val target = File(File(folder.newFolder("fresh"), "nested/again/copy.db"))
+        val target = File(folder.newFolder("fresh"), "nested/again/copy.db")
         val copy = importer.copy(open("x".toByteArray()), target, maxBytes = 16)
         assertTrue(copy.file.isFile)
     }
