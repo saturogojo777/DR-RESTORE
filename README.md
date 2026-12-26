@@ -18,6 +18,7 @@ out of scope for now (decided before Phase 1).
 | 4 | Recovered messages browsed as conversations (WhatsApp vs SMS/MMS), collapsed by default, with unusable timestamps labelled instead of invented | done — [`PHASE4_NOTES.md`](PHASE4_NOTES.md) |
 | 5 | Export the report out of the app: text, JSON and CSV written to `Download/DR-Restore`, with the destination and byte count shown on screen | done — [`PHASE5_NOTES.md`](PHASE5_NOTES.md) |
 | 6 | Share the exported file itself (`ACTION_SEND` + read grant) so it can leave the phone without a file manager | done — [`PHASE6_NOTES.md`](PHASE6_NOTES.md) |
+| 7 | Scan a database copy the user supplies (picker or share-in): copied into the app, scanned by the same engine, labelled as a copy | done — [`PHASE7_NOTES.md`](PHASE7_NOTES.md) |
 
 ## Build
 
@@ -115,6 +116,29 @@ all three formats, and the shared URI still resolves at the exported size afterw
 0 failed. Limits (API 28 path unproven, no receiving app signed in) are in
 [`PHASE6_NOTES.md`](PHASE6_NOTES.md).
 
+## What Phase 7 adds
+
+The app can now be pointed at a database it did not find itself — a `msgstore.db` pulled off another
+phone, a `.db` a backup tool produced (`data/import/`, `domain/usecase/ScanImportedDatabaseUseCase.kt`):
+
+- **Hand-over:** the system picker, `ACTION_SEND` / `ACTION_SEND_MULTIPLE` (so a database and its
+  `-wal`/`-journal` can arrive together), or `ACTION_VIEW`. The parsing lives in
+  `data/import/ShareHandover.kt`; two imports never overwrite each other, and the newest three are kept.
+- **Copying is defensive:** the display name is reduced to `[A-Za-z0-9._-]` and never used as a path, the
+  copy is capped while streaming (64 MB database / 16 MB sibling), hashed with SHA-256 as it is written,
+  and a failed or refused import leaves nothing behind. A file that does not start with
+  `SQLite format 3\0` is refused with a sentence — not scanned as noise.
+- **Scanning is unchanged:** the same engine and the same evidence rules, run on the copy's bytes. On the
+  emulator an imported copy reproduces the device scan exactly (page size 4096, 8 pages, 39
+  `PAGE_CARVE` + 2 `FILE_CARVE`, 40 messages) and its 181 live rows are still **not** claimed.
+- **Honesty by construction:** the card says `copy: <name>` with the sha256, and every note repeats that
+  the result describes that file, not the phone it came from.
+
+Measured: 20 new tests (7 naming, 6 copy, 7 ground-truth import), 109 unit tests / 0 failed, and 7 device
+tests / 0 failed including the real `content://` import, a refusal, and the share-in filters resolving to
+`com.drrestore.app`. Limits — including the one link no test covers — are in
+[`PHASE7_NOTES.md`](PHASE7_NOTES.md).
+
 ## What the Phase 1 app does
 
 One screen, one job: answer two open questions from RESEARCH §5 **on the device it runs on**, read-only.
@@ -139,6 +163,7 @@ app/src/main/java/com/drrestore/app/
 │   ├── model/                   # AccessSnapshot, ProbeRun, ProbeAnswer, scan results
 │   ├── repository/              # TrashProbeRepository, PermissionRepository, ProbeReportRepository
 │   ├── export/                  # RecoveryExporter (text/JSON/CSV), ExportResult, ShareRequest
+│   ├── import/                  # database copies the user supplies: ImportedDatabase, outcomes
 │   ├── usecase/                 # RunPhase1ProbeUseCase, ExportProbeReportUseCase
 │   ├── eval/                    # ProbeVerdictEvaluator — pure, unit-tested verdict logic
 │   └── format/                  # ProbeReportFormatter — plain-text report
