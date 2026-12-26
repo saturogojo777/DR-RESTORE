@@ -17,6 +17,7 @@ out of scope for now (decided before Phase 1).
 | 3 | Photo/JPEG carving (marker chain + EXIF `IFD1` thumbnails + PNG) and message extraction from recovered rows, shown in the Recover tab | done — measured on unit fixtures and on an emulator (4096-byte pages, 40/40 messages, 0/160 false claims); see [`PHASE3_NOTES.md`](PHASE3_NOTES.md#device-validation-emulator-api-34) |
 | 4 | Recovered messages browsed as conversations (WhatsApp vs SMS/MMS), collapsed by default, with unusable timestamps labelled instead of invented | done — [`PHASE4_NOTES.md`](PHASE4_NOTES.md) |
 | 5 | Export the report out of the app: text, JSON and CSV written to `Download/DR-Restore`, with the destination and byte count shown on screen | done — [`PHASE5_NOTES.md`](PHASE5_NOTES.md) |
+| 6 | Share the exported file itself (`ACTION_SEND` + read grant) so it can leave the phone without a file manager | done — [`PHASE6_NOTES.md`](PHASE6_NOTES.md) |
 
 ## Build
 
@@ -94,6 +95,26 @@ Measured on the emulator: text 4772 B / 87 lines, JSON 8226 B / 94 lines, CSV 44
 `MediaStore` agreeing on the size; unit suite 84 tests / 0 failed. Details, including what is *not*
 proven (API 26–28 branch, real-device behaviour), are in [`PHASE5_NOTES.md`](PHASE5_NOTES.md).
 
+## What Phase 6 adds
+
+Once a file has been exported, a **Share…** button on the export card hands that file to any app the
+user picks — mail, Drive, a messenger, Bluetooth (`ui/export/ExportShare.kt`):
+
+- `ACTION_SEND` with the export's own MIME type (`text/plain`, `application/json`, `text/csv`), the
+  content URI in `EXTRA_STREAM` **and** in `clipData`, and `FLAG_GRANT_READ_URI_PERMISSION` — a
+  read-only, per-launch grant. Nothing is copied or re-uploaded by the app.
+- `EXTRA_SUBJECT` / `EXTRA_TEXT` describe the file (format, bytes, path) and warn that it is an
+  unencrypted export of personal data. They **never** contain recovered content: every app the chooser
+  offers can read that text.
+- The chooser is opened from the activity; if the platform has no app for the type, the platform shows
+  its own "no apps can perform this action" sheet and a hard failure is toasted, not swallowed.
+
+Measured on the emulator: the chooser surfaces `com.android.intentresolver`, `text/plain` resolves to 3
+activities and `text/csv` / `application/json` to 1, the built intent carries the right URI/type/grant for
+all three formats, and the shared URI still resolves at the exported size afterwards. Unit suite 89 /
+0 failed. Limits (API 28 path unproven, no receiving app signed in) are in
+[`PHASE6_NOTES.md`](PHASE6_NOTES.md).
+
 ## What the Phase 1 app does
 
 One screen, one job: answer two open questions from RESEARCH §5 **on the device it runs on**, read-only.
@@ -117,7 +138,7 @@ app/src/main/java/com/drrestore/app/
 ├── domain/
 │   ├── model/                   # AccessSnapshot, ProbeRun, ProbeAnswer, scan results
 │   ├── repository/              # TrashProbeRepository, PermissionRepository, ProbeReportRepository
-│   ├── export/                  # RecoveryExporter (text/JSON/CSV), ExportResult
+│   ├── export/                  # RecoveryExporter (text/JSON/CSV), ExportResult, ShareRequest
 │   ├── usecase/                 # RunPhase1ProbeUseCase, ExportProbeReportUseCase
 │   ├── eval/                    # ProbeVerdictEvaluator — pure, unit-tested verdict logic
 │   └── format/                  # ProbeReportFormatter — plain-text report
