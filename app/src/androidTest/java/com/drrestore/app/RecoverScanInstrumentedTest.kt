@@ -246,7 +246,8 @@ class RecoverScanInstrumentedTest {
 
         composeRule.onNodeWithText("Images (${report.carvedImageCount})")
             .performScrollTo().assertIsDisplayed()
-        composeRule.onNodeWithText("Messages (${report.messageCount})")
+        // the heading is "Messages (40) · WhatsApp 20 chats", so match on the prefix
+        composeRule.onNodeWithText("Messages (${report.messageCount})", substring = true)
             .performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("carved JPEG", substring = true).onFirst()
             .performScrollTo().assertIsDisplayed()
