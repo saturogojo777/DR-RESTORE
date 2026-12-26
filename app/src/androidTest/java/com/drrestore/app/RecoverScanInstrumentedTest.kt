@@ -358,6 +358,41 @@ class RecoverScanInstrumentedTest {
     }
 
     /**
+     * The share sheet is only useful if it actually opens. On a device with no app that accepts the
+     * type, `startActivity(createChooser(...))` must still show the system chooser ("no apps can
+     * perform this action") instead of throwing — so the test opens it for real and puts it away
+     * again, and checks the file behind it is still readable afterwards.
+     */
+    @Test
+    fun theShareSheetOpensForARealExport() {
+        assumeTrue("needs All-files access", hasAllFiles())
+        seed()
+        val report = runBlocking { ServiceLocator.runRecoveryScanUseCase(context())() }
+        val result = runBlocking {
+            ServiceLocator.recoveryExportRepository(context()).export(report, ExportFormat.TEXT)
+        }
+        val chooser = ExportShare.chooser(ShareRequest.of(result), "Share the export")
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        val started = InstrumentationRegistry.getInstrumentation().startActivitySync(chooser)
+        try {
+            Log.i(TAG, "chooser activity: ${started.componentName} pkg=${started.packageName}")
+            assertTrue(
+                "the chooser must be a platform activity, not ours: ${started.packageName}",
+                started.packageName != context().packageName,
+            )
+        } finally {
+            started.finish()
+        }
+        // the uri the chooser was handed is still readable: granting it did not move anything
+        val bytes = context().contentResolver.openInputStream(Uri.parse(result.uri))?.use { it.readBytes() }
+            ?: error("the shared uri stopped resolving after the chooser opened")
+        assertEquals(result.bytes, bytes.size)
+        File(context().filesDir, "share-report.txt").writeText(
+            "chooser: ${started.componentName}\nuri: ${result.uri}\nbytes: ${bytes.size}\n",
+        )
+    }
+
+    /**
      * The export is the only write in the whole app, so the device test proves three things: a file
      * came out for every format, it can be read back through the same URI the UI shows, and
      * MediaStore lists it with the size that was reported.
@@ -439,9 +474,10 @@ class RecoverScanInstrumentedTest {
             assertEquals(1, intent.clipData?.itemCount)
             assertEquals(Uri.parse(result.uri), intent.clipData?.getItemAt(0)?.uri)
             assertTrue(intent.hasExtra(Intent.EXTRA_SUBJECT))
-            val targets = context().packageManager.queryIntentActivities(intent, 0).size
-            lines += "share ${result.format.name}: type=${intent.type} targets=$targets"
-            Log.i(TAG, "share ${result.format.name}: type=${intent.type} targets=$targets")
+            val targets = context().packageManager.queryIntentActivities(intent, 0)
+                .map { it.activityInfo.packageName }
+            lines += "share ${result.format.name}: type=${intent.type} targets=${targets.size} $targets"
+            Log.i(TAG, "share ${result.format.name}: type=${intent.type} targets=${targets.size} $targets")
         }
         val chooser = ExportShare.chooser(ShareRequest.of(csv), "Share the export")
         assertEquals(Intent.ACTION_CHOOSER, chooser.action)

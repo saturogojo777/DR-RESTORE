@@ -138,6 +138,7 @@ jobs:
           capture com.drrestore.app.RecoverScanInstrumentedTest phase3
           adb exec-out run-as com.drrestore.app cat files/recover-report.txt > /tmp/recover-phase3.txt 2>/dev/null || true
           adb exec-out run-as com.drrestore.app cat files/export-report.txt > /tmp/export-phase3.txt 2>/dev/null || true
+          adb exec-out run-as com.drrestore.app cat files/share-report.txt > /tmp/share-phase3.txt 2>/dev/null || true
           echo "---- phase3 recover report bytes: $(wc -c < /tmp/recover-phase3.txt 2>/dev/null) ----" | tee -a "$LOG"
 
           echo "== pulling report ==" | tee -a "$LOG"
@@ -176,6 +177,10 @@ jobs:
             echo "### export check (files/export-report.txt)"
             echo '```'
             cat /tmp/export-phase3.txt 2>/dev/null || echo "(no export report)"
+            echo '```'
+            echo "### share check (files/share-report.txt)"
+            echo '```'
+            cat /tmp/share-phase3.txt 2>/dev/null || echo "(no share report)"
             echo '```'
             echo "### logcat"
             echo '```'
