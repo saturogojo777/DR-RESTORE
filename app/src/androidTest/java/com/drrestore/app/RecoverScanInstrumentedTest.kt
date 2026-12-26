@@ -8,11 +8,13 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.test.onAllNodesWithText
 import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import com.drrestore.app.di.ServiceLocator
 import com.drrestore.app.ui.recovery.RecoveryScreen
@@ -253,6 +255,11 @@ class RecoverScanInstrumentedTest {
         composeRule.onAllNodesWithText("DRR-", substring = true).onFirst()
             .performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("@s.whatsapp.net", substring = true).onFirst()
+            .performScrollTo().assertIsDisplayed()
+        // the browser opens collapsed on purpose: a body must only appear once its chat is tapped
+        composeRule.onAllNodesWithText("DRR-", substring = true).assertCountEquals(0)
+        composeRule.onAllNodesWithText("@s.whatsapp.net", substring = true).onFirst().performClick()
+        composeRule.onAllNodesWithText("DRR-", substring = true).onFirst()
             .performScrollTo().assertIsDisplayed()
     }
 

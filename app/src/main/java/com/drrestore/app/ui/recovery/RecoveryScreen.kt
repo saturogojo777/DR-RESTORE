@@ -18,11 +18,15 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
-import com.drrestore.app.domain.messages.RecoveredMessage
+import com.drrestore.app.domain.messages.MessageThreads
 import com.drrestore.app.domain.model.CarvedImageRef
 import com.drrestore.app.domain.model.DatabaseRecovery
 import com.drrestore.app.domain.model.FileEvidence
@@ -170,11 +174,22 @@ private fun ReportBody(report: RecoveryReport) {
 
     if (databases.messages.isNotEmpty()) {
         HorizontalDivider()
-        Text("Messages (${databases.messages.size})", style = MaterialTheme.typography.titleMedium)
-        databases.messages.take(MAX_ROWS).forEach { message -> MessageRow(message) }
-        if (databases.messages.size > MAX_ROWS) {
-            Text("… ${databases.messages.size - MAX_ROWS} more", style = MaterialTheme.typography.bodySmall)
-        }
+        val threads = remember(databases.messages) { MessageThreads.group(databases.messages) }
+        var expanded by remember { mutableStateOf(emptySet<String>()) }
+        Text(
+            messagesHeading(databases.messages.size, threads),
+            style = MaterialTheme.typography.titleMedium,
+        )
+        Text(
+            "Tap a chat to open it. Grouping comes from the conversation column of each recovered row; " +
+                "rows without one are listed as " + MessageThreads.UNKNOWN_CONVERSATION + ".",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        MessageBrowser(
+            threads = threads,
+            expanded = expanded,
+            onToggle = { key -> expanded = if (key in expanded) expanded - key else expanded + key },
+        )
     }
 
     if (databases.recovered.isNotEmpty()) {
@@ -230,18 +245,6 @@ private fun ImageRow(image: CarvedImageRef) {
 }
 
 @Composable
-private fun MessageRow(message: RecoveredMessage) {
-    Column(modifier = Modifier.padding(vertical = 2.dp)) {
-        Text(message.body, style = MaterialTheme.typography.bodyMedium)
-        Text(
-            "${message.conversation ?: "unknown chat"} · ${message.timestampMs ?: "no timestamp"} · " +
-                "${message.table} [${message.source.label()}]",
-            style = MaterialTheme.typography.bodySmall,
-        )
-    }
-}
-
-@Composable
 private fun DatabaseBlock(database: DatabaseRecovery) {
     val result = database.result
     Column(modifier = Modifier.padding(vertical = 6.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -272,28 +275,5 @@ private fun DatabaseBlock(database: DatabaseRecovery) {
     }
 }
 
-private fun FileEvidence.label(): String = when (this) {
-    FileEvidence.TRASH_NAME -> "MediaStore trash name (.trashed-*)"
-    FileEvidence.PENDING_NAME -> "MediaStore pending name (.pending-*)"
-    FileEvidence.THUMBNAIL_CACHE -> "thumbnail cache"
-    FileEvidence.HIDDEN_FOLDER -> "hidden folder"
-    FileEvidence.OEM_TRASH_BIN -> "OEM trash bin"
-}
-
-private fun ImageEvidence.label(): String = when (this) {
-    ImageEvidence.CARVED_JPEG -> "carved JPEG"
-    ImageEvidence.CARVED_PNG -> "carved PNG"
-    ImageEvidence.EXIF_THUMBNAIL -> "EXIF thumbnail (photo itself gone)"
-}
-
-private fun RecoverySource.label(): String = when (this) {
-    RecoverySource.FREE_BLOCK -> "freeblock"
-    RecoverySource.PAGE_SLACK -> "page slack"
-    RecoverySource.PAGE_CARVE -> "page carve"
-    RecoverySource.FILE_CARVE -> "file carve"
-    RecoverySource.FREELIST_PAGE -> "freelist page"
-    RecoverySource.WAL_FRAME -> "WAL frame"
-    RecoverySource.JOURNAL_PAGE -> "journal page"
-}
-
 private const val MAX_ROWS = 25
+
