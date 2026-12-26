@@ -668,10 +668,15 @@ class RecoverScanInstrumentedTest {
         val importsDir = File(context().filesDir, "imports")
         importsDir.deleteRecursively()
 
+        // ACTION_SEND with the file, made explicit for the test harness: without a component the
+        // intent resolves to whatever the platform offers first, and ActivityScenario refuses to
+        // launch a foreign process. The app only reads the action and the extra, exactly as it does
+        // when the system resolves its intent filter.
         val shared = Intent(Intent.ACTION_SEND).apply {
             type = "application/x-sqlite3"
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+            setClass(context(), MainActivity::class.java)
         }
         // launched *with* the share intent: that is the cold-start path the system takes when a
         // database is shared to an app that is not running
