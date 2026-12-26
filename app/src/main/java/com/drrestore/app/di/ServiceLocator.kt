@@ -3,6 +3,7 @@ package com.drrestore.app.di
 import android.content.Context
 import android.os.Build
 import com.drrestore.app.data.carve.ImageRecoveryRepositoryImpl
+import com.drrestore.app.data.export.RecoveryExportRepositoryImpl
 import com.drrestore.app.data.permission.StorageAccessChecker
 import com.drrestore.app.data.recovery.ProbeReportStore
 import com.drrestore.app.data.sqlite.DatabaseRecoveryRepositoryImpl
@@ -16,6 +17,7 @@ import com.drrestore.app.domain.repository.DatabaseRecoveryRepository
 import com.drrestore.app.domain.repository.FileRecoveryRepository
 import com.drrestore.app.domain.repository.ImageRecoveryRepository
 import com.drrestore.app.domain.repository.PermissionRepository
+import com.drrestore.app.domain.repository.RecoveryExportRepository
 import com.drrestore.app.domain.repository.ProbeReportRepository
 import com.drrestore.app.domain.repository.SqliteRecoveryRepository
 import com.drrestore.app.domain.repository.TrashProbeRepository
@@ -76,6 +78,10 @@ object ServiceLocator {
 
     /** Phase 3: byte carving of images out of the files the file pipeline selected. */
     fun imageRecoveryRepository(): ImageRecoveryRepository = ImageRecoveryRepositoryImpl()
+
+    /** Phase 5: writes the report to Downloads (API 29+) or the app's export directory. */
+    fun recoveryExportRepository(context: Context): RecoveryExportRepository =
+        RecoveryExportRepositoryImpl(context.applicationContext)
 
     fun runRecoveryScanUseCase(context: Context): RunRecoveryScanUseCase {
         val appContext = context.applicationContext

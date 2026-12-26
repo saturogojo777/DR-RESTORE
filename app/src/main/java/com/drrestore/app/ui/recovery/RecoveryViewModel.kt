@@ -7,6 +7,8 @@ import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.drrestore.app.di.ServiceLocator
+import com.drrestore.app.domain.export.ExportFormat
+import com.drrestore.app.domain.repository.RecoveryExportRepository
 import com.drrestore.app.domain.repository.PermissionRepository
 import com.drrestore.app.domain.usecase.RunRecoveryScanUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -18,6 +20,7 @@ import kotlinx.coroutines.launch
 class RecoveryViewModel(
     private val runRecoveryScan: RunRecoveryScanUseCase,
     private val permissionRepository: PermissionRepository,
+    private val exportRepository: RecoveryExportRepository,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(RecoveryUiState(access = permissionRepository.currentAccess()))
@@ -45,6 +48,30 @@ class RecoveryViewModel(
         }
     }
 
+    /**
+     * Writes the current report out. The report is re-read from state, so an export always matches
+     * what is on screen — there is no second, hidden scan behind an Export button.
+     */
+    fun export(format: ExportFormat) {
+        val report = _state.value.report ?: return
+        if (_state.value.exporting != null) return
+        _state.update { it.copy(exporting = format, exportError = null) }
+        viewModelScope.launch {
+            runCatching { exportRepository.export(report, format) }
+                .onSuccess { result ->
+                    _state.update { it.copy(exporting = null, lastExport = result, exportError = null) }
+                }
+                .onFailure { throwable ->
+                    _state.update {
+                        it.copy(
+                            exporting = null,
+                            exportError = throwable.message ?: throwable.javaClass.simpleName,
+                        )
+                    }
+                }
+        }
+    }
+
     companion object {
         fun factory(context: Context): ViewModelProvider.Factory {
             val appContext = context.applicationContext
@@ -53,6 +80,7 @@ class RecoveryViewModel(
                     RecoveryViewModel(
                         runRecoveryScan = ServiceLocator.runRecoveryScanUseCase(appContext),
                         permissionRepository = ServiceLocator.permissionRepository(appContext),
+                        exportRepository = ServiceLocator.recoveryExportRepository(appContext),
                     )
                 }
             }

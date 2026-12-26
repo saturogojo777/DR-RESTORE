@@ -1,6 +1,8 @@
 package com.drrestore.app
 
 import android.database.sqlite.SQLiteDatabase
+import android.net.Uri
+import android.provider.MediaStore
 import android.graphics.Bitmap
 import android.os.Build
 import android.os.Environment
@@ -19,6 +21,7 @@ import androidx.compose.ui.test.performScrollTo
 import com.drrestore.app.di.ServiceLocator
 import com.drrestore.app.ui.recovery.RecoveryScreen
 import com.drrestore.app.ui.recovery.RecoveryUiState
+import com.drrestore.app.domain.export.ExportFormat
 import com.drrestore.app.domain.model.ImageEvidence
 import com.drrestore.app.domain.model.RecoveryReport
 import kotlinx.coroutines.runBlocking
@@ -240,6 +243,7 @@ class RecoverScanInstrumentedTest {
                     onRefreshAccess = {},
                     onOpenAllFilesSettings = {},
                     onRunScan = {},
+                    onExport = {},
                 )
             }
         }
@@ -266,6 +270,60 @@ class RecoverScanInstrumentedTest {
             .performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("DRR-", substring = true).onFirst()
             .performScrollTo().assertIsDisplayed()
+    }
+
+    /**
+     * The export is the only write in the whole app, so the device test proves three things: a file
+     * came out for every format, it can be read back through the same URI the UI shows, and
+     * MediaStore lists it with the size that was reported.
+     */
+    @Test
+    fun exportWritesEveryFormatWhereTheUiSaysItDid() = runBlocking {
+        assumeTrue("needs All-files access", hasAllFiles())
+        seed()
+        val report = ServiceLocator.runRecoveryScanUseCase(context())()
+        val repository = ServiceLocator.recoveryExportRepository(context())
+
+        val lines = mutableListOf<String>()
+        val results = ExportFormat.values().map { format ->
+            val result = repository.export(report, format)
+            Log.i(TAG, "export ${format.name}: ${result.summary} uri=${result.uri}")
+            lines += "${format.name}: ${result.bytes} B -> ${result.displayPath} (${result.uri})"
+            result
+        }
+        assertTrue("every format must write bytes: $lines", results.all { it.bytes > 0 })
+
+        // read one back through its own URI, exactly like a share target would
+        val csv = results.single { it.format == ExportFormat.CSV }
+        val content = context().contentResolver.openInputStream(Uri.parse(csv.uri))?.use {
+            String(it.readBytes(), Charsets.UTF_8)
+        } ?: error("could not read back ${csv.uri}")
+        assertTrue("csv must start with its header", content.startsWith("platform,conversation,"))
+        assertTrue("csv must contain the recovered bodies", content.contains("DRR-"))
+        assertTrue("csv must contain the seeded database path", content.contains("probe_msgstore.db"))
+        lines += "csv first line: " + content.lineSequence().first()
+        lines += "csv data rows: " + (content.trimEnd().lines().size - 1)
+
+        // ... and MediaStore must agree about its size
+        val name = csv.displayPath.substringAfterLast('/')
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val cursor = context().contentResolver.query(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.MediaColumns.DISPLAY_NAME, MediaStore.MediaColumns.SIZE),
+                "${MediaStore.MediaColumns.DISPLAY_NAME} = ?",
+                arrayOf(name),
+                null,
+            ) ?: error("MediaStore query refused")
+            cursor.use {
+                assertTrue("MediaStore must list $name", it.moveToFirst())
+                val size = it.getLong(1)
+                assertEquals("MediaStore size must match the export", csv.bytes.toLong(), size)
+                lines += "MediaStore reports $name = $size B"
+            }
+        }
+
+        lines.forEach { Log.i(TAG, "export: $it") }
+        File(context().filesDir, "export-report.txt").writeText(lines.joinToString("\n"))
     }
 
     // ------------------------------------------------------------------ report

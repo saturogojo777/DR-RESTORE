@@ -137,6 +137,7 @@ jobs:
           echo "== run C: Phase 3 recover scan (engine + carver + messages, All-files GRANTED) ==" | tee -a "$LOG"
           capture com.drrestore.app.RecoverScanInstrumentedTest phase3
           adb exec-out run-as com.drrestore.app cat files/recover-report.txt > /tmp/recover-phase3.txt 2>/dev/null || true
+          adb exec-out run-as com.drrestore.app cat files/export-report.txt > /tmp/export-phase3.txt 2>/dev/null || true
           echo "---- phase3 recover report bytes: $(wc -c < /tmp/recover-phase3.txt 2>/dev/null) ----" | tee -a "$LOG"
 
           echo "== pulling report ==" | tee -a "$LOG"
@@ -172,9 +173,13 @@ jobs:
             echo '```'
             cat /tmp/recover-phase3.txt 2>/dev/null || echo "(no report file)"
             echo '```'
+            echo "### export check (files/export-report.txt)"
+            echo '```'
+            cat /tmp/export-phase3.txt 2>/dev/null || echo "(no export report)"
+            echo '```'
             echo "### logcat"
             echo '```'
-            grep -E "DRRestoreProbe|TestRunner" /tmp/logcat-phase3.txt 2>/dev/null | tail -120 || echo "(no logcat)"
+            grep -E "DRRestoreProbe|TestRunner" /tmp/logcat-phase3.txt 2>/dev/null | tail -160 || echo "(no logcat)"
             echo '```'
             echo "## Instrumented tests that reported failures"
             echo

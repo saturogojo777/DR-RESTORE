@@ -72,6 +72,7 @@ private fun RecoveryRoute() {
         onRefreshAccess = viewModel::refreshAccess,
         onOpenAllFilesSettings = { openAllFilesSettings(context) },
         onRunScan = viewModel::runScan,
+        onExport = viewModel::export,
     )
 }
 

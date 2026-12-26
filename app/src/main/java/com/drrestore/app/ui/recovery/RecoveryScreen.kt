@@ -26,6 +26,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
+import com.drrestore.app.domain.export.ExportFormat
 import com.drrestore.app.domain.messages.MessageThreads
 import com.drrestore.app.domain.model.CarvedImageRef
 import com.drrestore.app.domain.model.DatabaseRecovery
@@ -46,6 +47,7 @@ fun RecoveryScreen(
     onRefreshAccess: () -> Unit,
     onOpenAllFilesSettings: () -> Unit,
     onRunScan: () -> Unit,
+    onExport: (ExportFormat) -> Unit = {},
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -94,7 +96,56 @@ fun RecoveryScreen(
                 }
             }
 
-            state.report?.let { report -> ReportBody(report) }
+            state.report?.let { report ->
+                ExportCard(state = state, onExport = onExport)
+                ReportBody(report)
+            }
+        }
+    }
+}
+
+/**
+ * Export is the only action in the app that writes bytes. It is deliberately explicit: a format has
+ * to be chosen, the report on screen is what gets written, and the result (or the error) is shown
+ * with the path it went to instead of a silent toast.
+ */
+@Composable
+private fun ExportCard(state: RecoveryUiState, onExport: (ExportFormat) -> Unit) {
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Export", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Writes this report to Download/DR-Restore. Recovered messages are personal data: the " +
+                    "file is plain text, so treat it like the phone itself.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                for (format in ExportFormat.values()) {
+                    OutlinedButton(
+                        onClick = { onExport(format) },
+                        enabled = state.exporting == null,
+                    ) {
+                        Text(format.label)
+                    }
+                }
+            }
+            state.exporting?.let { format ->
+                Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Text("writing ${format.label}…", style = MaterialTheme.typography.bodySmall)
+                }
+            }
+            state.lastExport?.let { result ->
+                Text("saved: ${result.summary}", style = MaterialTheme.typography.bodySmall)
+                Text(result.uri, style = MaterialTheme.typography.labelSmall, fontFamily = FontFamily.Monospace)
+            }
+            state.exportError?.let { error ->
+                Text(
+                    "export failed: $error",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
         }
     }
 }
