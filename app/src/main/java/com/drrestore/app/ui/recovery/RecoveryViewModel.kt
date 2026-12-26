@@ -3,7 +3,6 @@ package com.drrestore.app.ui.recovery
 import android.content.Context
 import android.util.Log
 import androidx.lifecycle.ViewModel
-import android.util.Log
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewModelScope
 import androidx.lifecycle.viewmodel.initializer
