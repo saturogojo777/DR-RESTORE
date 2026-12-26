@@ -116,7 +116,7 @@ jobs:
               -Pandroid.testInstrumentationRunnerArguments.class="$1" \
               -Pandroid.injected.androidTest.leaveApksInstalledAfterRun=true 2>&1 | tail -40)
             printf '%s\n' "$out" >> "$LOG"
-            if printf '%s\n' "$out" | grep -qE "There (was|were) [1-9][0-9]* failure"; then
+            if printf '%s\n' "$out" | grep -qE "There (was|were) [1-9][0-9]* failure|BUILD FAILED"; then
               echo "$2 ($1) reported failing tests" >> /tmp/failures.txt
             fi
             adb logcat -d -s DRRestoreProbe:I TestRunner:I > "/tmp/logcat-$2.txt" || true

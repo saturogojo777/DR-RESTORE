@@ -224,8 +224,8 @@ class RecoverScanInstrumentedTest {
             "the scan never returned a report",
             device.wait(Until.hasObject(By.textStartsWith("messages:")), 240_000),
         )
-        val imageSummary = device.findObjects(By.textStartsWith("images carved:")).map { it.text }
-        val messageSummary = device.findObjects(By.textStartsWith("messages:")).map { it.text }
+        val imageSummary = device.findObjects(By.textStartsWith("images carved:")).map { it.text.orEmpty() }
+        val messageSummary = device.findObjects(By.textStartsWith("messages:")).map { it.text.orEmpty() }
         Log.i(TAG, "UI summary: images=$imageSummary messages=$messageSummary")
         assertTrue("summary must report the carved photo, got $imageSummary",
             imageSummary.any { it.contains("images carved: 1") })
@@ -244,7 +244,13 @@ class RecoverScanInstrumentedTest {
         val deadline = System.currentTimeMillis() + timeoutMs
         while (System.currentTimeMillis() < deadline) {
             if (hasObject(selector)) return true
-            swipe(width / 2, (height * 0.78).toInt(), width / 2, (height * 0.22).toInt(), 24)
+            swipe(
+                displayWidth / 2,
+                (displayHeight * 0.78).toInt(),
+                displayWidth / 2,
+                (displayHeight * 0.22).toInt(),
+                24,
+            )
             Thread.sleep(700)
         }
         return hasObject(selector)
