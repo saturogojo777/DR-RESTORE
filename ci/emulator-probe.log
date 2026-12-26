@@ -1,51 +1,410 @@
 # Emulator probe run
 
-- run: https://github.com/saturogojo777/DR-RESTORE/actions/runs/51906240151
-- commit: `064fbcff4374b6af6d84ec029ab8b8bd635d2ad8`
+- run: https://github.com/saturogojo777/DR-RESTORE/actions/runs/51907442841
+- commit: `22546870b62b365b57231ff0cd323303360c8d4f`
 
 ## Run: All-files revoked
 
 ### report file pulled from the app
 ```
-cat: files/probe-report.txt: No such file or directory
+DR-RESTORE — Phase 1 trash-visibility probe
+generated_utc: 2026-12-26T06:32:48Z
+app_version: 0.6.0-phase5 (1)
+device: Google sdk_gphone64_x86_64 / Android 14 (API 34)
+run_id: 1f30432d
+duration_ms: 222
+access: sdk=34, all-files=not granted, READ_EXTERNAL_STORAGE=no, READ_MEDIA_IMAGES=granted, READ_MEDIA_VIDEO=granted, READ_MEDIA_AUDIO=granted
+
+== ANSWERS ==
+[Q1] YES
+  question: With MANAGE_EXTERNAL_STORAGE, are .trashed-* files visible via a plain File-API listing?
+  answer:   YES — 1 .trashed-* file(s) came back from a plain File listing on 1 volume(s) (all-files access: not granted).
+  evidence:
+    - all-files access: NOT granted
+    - volumes probed: 1 (readable roots: 1)
+    - volume primary root=/storage/emulated/0 readable=true dirs=21 entries=23 trashed=1 pending=0 vendorBin=0 denied=0 ms=159
+    - hit: /storage/emulated/0/Pictures/DRRestoreOwnerProbe/.trashed-1800858682-ownerprobe-1798266681056.jpg
+
+[Q2] YES
+  question: Are other apps' trashed MediaStore rows readable with READ_MEDIA_* alone, or is MANAGE_EXTERNAL_STORAGE required?
+  answer:   YES — trashed rows we do not own were readable (0 explicitly foreign, 2 with a null OWNER_PACKAGE_NAME) with all-files access NOT granted. Other apps' trashed media is therefore visible; ownership is hidden, so never treat owner=null as 'mine'.
+  evidence:
+    - access at run time: sdk=34, all-files=not granted, READ_EXTERNAL_STORAGE=no, READ_MEDIA_IMAGES=granted, READ_MEDIA_VIDEO=granted, READ_MEDIA_AUDIO=granted
+    - volume external_primary: rows=2 foreign=0 own=0 unknownOwner=2
+
+== VOLUMES ==
+id=primary mediaStore=external_primary primary=true removable=false state=mounted root=/storage/emulated/0 (Internal shared storage)
+
+== Q1: FILE LISTING (.trashed-*) ==
+volume=primary root=/storage/emulated/0 readable=true dirs=21 entries=23 trashed=1 pending=0 vendorBins=0 deniedDirs=0 budgetExhausted=false ms=159 error=-
+  trashed: /storage/emulated/0/Pictures/DRRestoreOwnerProbe/.trashed-1800858682-ownerprobe-1798266681056.jpg size=760 expires=1800858682
+
+== Q2: MEDIASTORE TRASH QUERIES ==
+volume=external_primary collection=images mode=MATCH_ONLY rows=1 foreign=0 unknownOwner=1 error=-
+  row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+volume=external_primary collection=images mode=MATCH_INCLUDE rows=1 foreign=0 unknownOwner=1 error=-
+  row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+volume=external_primary collection=video mode=MATCH_ONLY rows=0 foreign=0 unknownOwner=0 error=-
+volume=external_primary collection=video mode=MATCH_INCLUDE rows=0 foreign=0 unknownOwner=0 error=-
+volume=external_primary collection=audio mode=MATCH_ONLY rows=0 foreign=0 unknownOwner=0 error=-
+volume=external_primary collection=audio mode=MATCH_INCLUDE rows=0 foreign=0 unknownOwner=0 error=-
+volume=external_primary collection=downloads mode=MATCH_ONLY rows=0 foreign=0 unknownOwner=0 error=-
+volume=external_primary collection=downloads mode=MATCH_INCLUDE rows=0 foreign=0 unknownOwner=0 error=-
+volume=external_primary collection=files mode=MATCH_ONLY rows=1 foreign=0 unknownOwner=1 error=-
+  row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+volume=external_primary collection=files mode=MATCH_INCLUDE rows=1 foreign=0 unknownOwner=1 error=-
+  row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+
+== NOTES ==
+- All-files access is NOT granted: the File-API half of the probe only sees app-owned directories, so Q1 cannot be answered from this run.
+
+verdicts: Q1=YES, Q2=YES
+legend: YES=observed, NO=observed absent, PARTIAL=mixed, INCONCLUSIVE=not enough evidence
 ```
 ### logcat
 ```
+12-26 06:32:48.539  7170  7189 I TestRunner: run started: 1 tests
+12-26 06:32:48.540  7170  7189 I TestRunner: started: probeRunsAndProducesAnswers(com.drrestore.app.TrashProbeInstrumentedTest)
+12-26 06:32:48.815  7170  7189 I DRRestoreProbe: ===== DR-RESTORE PROBE BEGIN =====
+12-26 06:32:48.819  7170  7189 I DRRestoreProbe: DR-RESTORE — Phase 1 trash-visibility probe
+12-26 06:32:48.819  7170  7189 I DRRestoreProbe: generated_utc: 2026-12-26T06:32:48Z
+12-26 06:32:48.819  7170  7189 I DRRestoreProbe: app_version: 0.6.0-phase5 (1)
+12-26 06:32:48.819  7170  7189 I DRRestoreProbe: device: Google sdk_gphone64_x86_64 / Android 14 (API 34)
+12-26 06:32:48.819  7170  7189 I DRRestoreProbe: run_id: 1f30432d
+12-26 06:32:48.819  7170  7189 I DRRestoreProbe: duration_ms: 222
+12-26 06:32:48.819  7170  7189 I DRRestoreProbe: access: sdk=34, all-files=not granted, READ_EXTERNAL_STORAGE=no, READ_MEDIA_IMAGES=granted, READ_MEDIA_VIDEO=granted, READ_MEDIA_AUDIO=granted
+12-26 06:32:48.819  7170  7189 I DRRestoreProbe: 
+12-26 06:32:48.819  7170  7189 I DRRestoreProbe: == ANSWERS ==
+12-26 06:32:48.820  7170  7189 I DRRestoreProbe: [Q1] YES
+12-26 06:32:48.820  7170  7189 I DRRestoreProbe:   question: With MANAGE_EXTERNAL_STORAGE, are .trashed-* files visible via a plain File-API listing?
+12-26 06:32:48.820  7170  7189 I DRRestoreProbe:   answer:   YES — 1 .trashed-* file(s) came back from a plain File listing on 1 volume(s) (all-files access: not granted).
+12-26 06:32:48.820  7170  7189 I DRRestoreProbe:   evidence:
+12-26 06:32:48.820  7170  7189 I DRRestoreProbe:     - all-files access: NOT granted
+12-26 06:32:48.821  7170  7189 I DRRestoreProbe:     - volumes probed: 1 (readable roots: 1)
+12-26 06:32:48.821  7170  7189 I DRRestoreProbe:     - volume primary root=/storage/emulated/0 readable=true dirs=21 entries=23 trashed=1 pending=0 vendorBin=0 denied=0 ms=159
+12-26 06:32:48.821  7170  7189 I DRRestoreProbe:     - hit: /storage/emulated/0/Pictures/DRRestoreOwnerProbe/.trashed-1800858682-ownerprobe-1798266681056.jpg
+12-26 06:32:48.821  7170  7189 I DRRestoreProbe: 
+12-26 06:32:48.821  7170  7189 I DRRestoreProbe: [Q2] YES
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe:   question: Are other apps' trashed MediaStore rows readable with READ_MEDIA_* alone, or is MANAGE_EXTERNAL_STORAGE required?
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe:   answer:   YES — trashed rows we do not own were readable (0 explicitly foreign, 2 with a null OWNER_PACKAGE_NAME) with all-files access NOT granted. Other apps' trashed media is therefore visible; ownership is hidden, so never treat owner=null as 'mine'.
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe:   evidence:
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe:     - access at run time: sdk=34, all-files=not granted, READ_EXTERNAL_STORAGE=no, READ_MEDIA_IMAGES=granted, READ_MEDIA_VIDEO=granted, READ_MEDIA_AUDIO=granted
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe:     - volume external_primary: rows=2 foreign=0 own=0 unknownOwner=2
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe: 
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe: == VOLUMES ==
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe: id=primary mediaStore=external_primary primary=true removable=false state=mounted root=/storage/emulated/0 (Internal shared storage)
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe: 
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe: == Q1: FILE LISTING (.trashed-*) ==
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe: volume=primary root=/storage/emulated/0 readable=true dirs=21 entries=23 trashed=1 pending=0 vendorBins=0 deniedDirs=0 budgetExhausted=false ms=159 error=-
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe:   trashed: /storage/emulated/0/Pictures/DRRestoreOwnerProbe/.trashed-1800858682-ownerprobe-1798266681056.jpg size=760 expires=1800858682
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe: 
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe: == Q2: MEDIASTORE TRASH QUERIES ==
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe: volume=external_primary collection=images mode=MATCH_ONLY rows=1 foreign=0 unknownOwner=1 error=-
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe:   row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe: volume=external_primary collection=images mode=MATCH_INCLUDE rows=1 foreign=0 unknownOwner=1 error=-
+12-26 06:32:48.822  7170  7189 I DRRestoreProbe:   row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+12-26 06:32:48.823  7170  7189 I DRRestoreProbe: volume=external_primary collection=video mode=MATCH_ONLY rows=0 foreign=0 unknownOwner=0 error=-
+12-26 06:32:48.823  7170  7189 I DRRestoreProbe: volume=external_primary collection=video mode=MATCH_INCLUDE rows=0 foreign=0 unknownOwner=0 error=-
+12-26 06:32:48.823  7170  7189 I DRRestoreProbe: volume=external_primary collection=audio mode=MATCH_ONLY rows=0 foreign=0 unknownOwner=0 error=-
+12-26 06:32:48.823  7170  7189 I DRRestoreProbe: volume=external_primary collection=audio mode=MATCH_INCLUDE rows=0 foreign=0 unknownOwner=0 error=-
+12-26 06:32:48.823  7170  7189 I DRRestoreProbe: volume=external_primary collection=downloads mode=MATCH_ONLY rows=0 foreign=0 unknownOwner=0 error=-
+12-26 06:32:48.824  7170  7189 I DRRestoreProbe: volume=external_primary collection=downloads mode=MATCH_INCLUDE rows=0 foreign=0 unknownOwner=0 error=-
+12-26 06:32:48.824  7170  7189 I DRRestoreProbe: volume=external_primary collection=files mode=MATCH_ONLY rows=1 foreign=0 unknownOwner=1 error=-
+12-26 06:32:48.824  7170  7189 I DRRestoreProbe:   row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+12-26 06:32:48.824  7170  7189 I DRRestoreProbe: volume=external_primary collection=files mode=MATCH_INCLUDE rows=1 foreign=0 unknownOwner=1 error=-
+12-26 06:32:48.824  7170  7189 I DRRestoreProbe:   row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+12-26 06:32:48.824  7170  7189 I DRRestoreProbe: 
+12-26 06:32:48.824  7170  7189 I DRRestoreProbe: == NOTES ==
+12-26 06:32:48.824  7170  7189 I DRRestoreProbe: - All-files access is NOT granted: the File-API half of the probe only sees app-owned directories, so Q1 cannot be answered from this run.
+12-26 06:32:48.824  7170  7189 I DRRestoreProbe: 
+12-26 06:32:48.824  7170  7189 I DRRestoreProbe: verdicts: Q1=YES, Q2=YES
+12-26 06:32:48.824  7170  7189 I DRRestoreProbe: legend: YES=observed, NO=observed absent, PARTIAL=mixed, INCONCLUSIVE=not enough evidence
+12-26 06:32:48.825  7170  7189 I DRRestoreProbe: 
+12-26 06:32:48.825  7170  7189 I DRRestoreProbe: ===== DR-RESTORE PROBE END =====
+12-26 06:32:48.826  7170  7189 I TestRunner: finished: probeRunsAndProducesAnswers(com.drrestore.app.TrashProbeInstrumentedTest)
+12-26 06:32:48.830  7170  7189 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
 ```
 ## Run: All-files granted
 
 ### report file pulled from the app
 ```
-cat: files/probe-report.txt: No such file or directory
+DR-RESTORE — Phase 1 trash-visibility probe
+generated_utc: 2026-12-26T06:33:24Z
+app_version: 0.6.0-phase5 (1)
+device: Google sdk_gphone64_x86_64 / Android 14 (API 34)
+run_id: f125f40a
+duration_ms: 143
+access: sdk=34, all-files=granted, READ_EXTERNAL_STORAGE=no, READ_MEDIA_IMAGES=granted, READ_MEDIA_VIDEO=granted, READ_MEDIA_AUDIO=granted
+
+== ANSWERS ==
+[Q1] YES
+  question: With MANAGE_EXTERNAL_STORAGE, are .trashed-* files visible via a plain File-API listing?
+  answer:   YES — 2 .trashed-* file(s) came back from a plain File listing on 1 volume(s) (all-files access: granted).
+  evidence:
+    - all-files access: granted
+    - volumes probed: 1 (readable roots: 1)
+    - volume primary root=/storage/emulated/0 readable=true dirs=22 entries=31 trashed=2 pending=0 vendorBin=0 denied=0 ms=79
+    - hit: /storage/emulated/0/Pictures/DRRestoreOwnerProbe/.trashed-1800858682-ownerprobe-1798266681056.jpg
+    - hit: /storage/emulated/0/Pictures/DRRestoreProbe/.trashed-1800858804-drrestore-probe-1798266804072.jpg
+
+[Q2] YES
+  question: Are other apps' trashed MediaStore rows readable with READ_MEDIA_* alone, or is MANAGE_EXTERNAL_STORAGE required?
+  answer:   YES — trashed rows we do not own were readable (0 explicitly foreign, 2 with a null OWNER_PACKAGE_NAME) with all-files access granted. Other apps' trashed media is therefore visible; ownership is hidden, so never treat owner=null as 'mine'.
+  evidence:
+    - access at run time: sdk=34, all-files=granted, READ_EXTERNAL_STORAGE=no, READ_MEDIA_IMAGES=granted, READ_MEDIA_VIDEO=granted, READ_MEDIA_AUDIO=granted
+    - volume external_primary: rows=4 foreign=0 own=2 unknownOwner=2
+
+== VOLUMES ==
+id=primary mediaStore=external_primary primary=true removable=false state=mounted root=/storage/emulated/0 (Internal shared storage)
+
+== Q1: FILE LISTING (.trashed-*) ==
+volume=primary root=/storage/emulated/0 readable=true dirs=22 entries=31 trashed=2 pending=0 vendorBins=0 deniedDirs=0 budgetExhausted=false ms=79 error=-
+  trashed: /storage/emulated/0/Pictures/DRRestoreOwnerProbe/.trashed-1800858682-ownerprobe-1798266681056.jpg size=760 expires=1800858682
+  trashed: /storage/emulated/0/Pictures/DRRestoreProbe/.trashed-1800858804-drrestore-probe-1798266804072.jpg size=762 expires=1800858804
+
+== Q2: MEDIASTORE TRASH QUERIES ==
+volume=external_primary collection=images mode=MATCH_ONLY rows=2 foreign=0 unknownOwner=1 error=-
+  row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+  row id=1000000021 name=drrestore-probe-1798266804072.jpg owner=com.drrestore.app expires=1800858804
+  owner: com.drrestore.app
+volume=external_primary collection=images mode=MATCH_INCLUDE rows=2 foreign=0 unknownOwner=1 error=-
+  row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+  row id=1000000021 name=drrestore-probe-1798266804072.jpg owner=com.drrestore.app expires=1800858804
+  owner: com.drrestore.app
+volume=external_primary collection=video mode=MATCH_ONLY rows=0 foreign=0 unknownOwner=0 error=-
+volume=external_primary collection=video mode=MATCH_INCLUDE rows=0 foreign=0 unknownOwner=0 error=-
+volume=external_primary collection=audio mode=MATCH_ONLY rows=0 foreign=0 unknownOwner=0 error=-
+volume=external_primary collection=audio mode=MATCH_INCLUDE rows=0 foreign=0 unknownOwner=0 error=-
+volume=external_primary collection=downloads mode=MATCH_ONLY rows=0 foreign=0 unknownOwner=0 error=-
+volume=external_primary collection=downloads mode=MATCH_INCLUDE rows=0 foreign=0 unknownOwner=0 error=-
+volume=external_primary collection=files mode=MATCH_ONLY rows=2 foreign=0 unknownOwner=1 error=-
+  row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+  row id=1000000021 name=drrestore-probe-1798266804072.jpg owner=com.drrestore.app expires=1800858804
+  owner: com.drrestore.app
+volume=external_primary collection=files mode=MATCH_INCLUDE rows=20 foreign=0 unknownOwner=19 error=-
+  row id=1000000002 name=emulated owner=- expires=?
+  row id=1000000003 name=0 owner=- expires=?
+  row id=1000000004 name=Music owner=- expires=?
+  row id=1000000005 name=Podcasts owner=- expires=?
+  row id=1000000006 name=Ringtones owner=- expires=?
+  row id=1000000007 name=Alarms owner=- expires=?
+  row id=1000000008 name=Notifications owner=- expires=?
+  row id=1000000009 name=Pictures owner=- expires=?
+  row id=1000000010 name=Movies owner=- expires=?
+  row id=1000000011 name=DCIM owner=- expires=?
+  owner: com.drrestore.app
+
+verdicts: Q1=YES, Q2=YES
+legend: YES=observed, NO=observed absent, PARTIAL=mixed, INCONCLUSIVE=not enough evidence
 ```
 ### logcat
 ```
+12-26 06:33:24.058  7412  7432 I TestRunner: run started: 1 tests
+12-26 06:33:24.060  7412  7432 I TestRunner: started: seedTrashedPhotoThenRunProbe(com.drrestore.app.SeedAndProbeTest)
+12-26 06:33:24.182  7412  7432 I DRRestoreProbe: seeded photo: content://media/external/images/media/1000000021
+12-26 06:33:24.225  7412  7432 I DRRestoreProbe: direct IS_TRASHED update: rows=1 err=null
+12-26 06:33:24.242  7412  7432 I DRRestoreProbe: IS_TRASHED now: true
+12-26 06:33:24.490  7412  7432 I DRRestoreProbe: DR-RESTORE — Phase 1 trash-visibility probe
+12-26 06:33:24.490  7412  7432 I DRRestoreProbe: generated_utc: 2026-12-26T06:33:24Z
+12-26 06:33:24.490  7412  7432 I DRRestoreProbe: app_version: 0.6.0-phase5 (1)
+12-26 06:33:24.490  7412  7432 I DRRestoreProbe: device: Google sdk_gphone64_x86_64 / Android 14 (API 34)
+12-26 06:33:24.490  7412  7432 I DRRestoreProbe: run_id: f125f40a
+12-26 06:33:24.490  7412  7432 I DRRestoreProbe: duration_ms: 143
+12-26 06:33:24.490  7412  7432 I DRRestoreProbe: access: sdk=34, all-files=granted, READ_EXTERNAL_STORAGE=no, READ_MEDIA_IMAGES=granted, READ_MEDIA_VIDEO=granted, READ_MEDIA_AUDIO=granted
+12-26 06:33:24.490  7412  7432 I DRRestoreProbe: 
+12-26 06:33:24.490  7412  7432 I DRRestoreProbe: == ANSWERS ==
+12-26 06:33:24.490  7412  7432 I DRRestoreProbe: [Q1] YES
+12-26 06:33:24.490  7412  7432 I DRRestoreProbe:   question: With MANAGE_EXTERNAL_STORAGE, are .trashed-* files visible via a plain File-API listing?
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:   answer:   YES — 2 .trashed-* file(s) came back from a plain File listing on 1 volume(s) (all-files access: granted).
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:   evidence:
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:     - all-files access: granted
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:     - volumes probed: 1 (readable roots: 1)
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:     - volume primary root=/storage/emulated/0 readable=true dirs=22 entries=31 trashed=2 pending=0 vendorBin=0 denied=0 ms=79
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:     - hit: /storage/emulated/0/Pictures/DRRestoreOwnerProbe/.trashed-1800858682-ownerprobe-1798266681056.jpg
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:     - hit: /storage/emulated/0/Pictures/DRRestoreProbe/.trashed-1800858804-drrestore-probe-1798266804072.jpg
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe: 
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe: [Q2] YES
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:   question: Are other apps' trashed MediaStore rows readable with READ_MEDIA_* alone, or is MANAGE_EXTERNAL_STORAGE required?
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:   answer:   YES — trashed rows we do not own were readable (0 explicitly foreign, 2 with a null OWNER_PACKAGE_NAME) with all-files access granted. Other apps' trashed media is therefore visible; ownership is hidden, so never treat owner=null as 'mine'.
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:   evidence:
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:     - access at run time: sdk=34, all-files=granted, READ_EXTERNAL_STORAGE=no, READ_MEDIA_IMAGES=granted, READ_MEDIA_VIDEO=granted, READ_MEDIA_AUDIO=granted
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:     - volume external_primary: rows=4 foreign=0 own=2 unknownOwner=2
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe: 
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe: == VOLUMES ==
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe: id=primary mediaStore=external_primary primary=true removable=false state=mounted root=/storage/emulated/0 (Internal shared storage)
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe: 
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe: == Q1: FILE LISTING (.trashed-*) ==
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe: volume=primary root=/storage/emulated/0 readable=true dirs=22 entries=31 trashed=2 pending=0 vendorBins=0 deniedDirs=0 budgetExhausted=false ms=79 error=-
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:   trashed: /storage/emulated/0/Pictures/DRRestoreOwnerProbe/.trashed-1800858682-ownerprobe-1798266681056.jpg size=760 expires=1800858682
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe:   trashed: /storage/emulated/0/Pictures/DRRestoreProbe/.trashed-1800858804-drrestore-probe-1798266804072.jpg size=762 expires=1800858804
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe: 
+12-26 06:33:24.491  7412  7432 I DRRestoreProbe: == Q2: MEDIASTORE TRASH QUERIES ==
+12-26 06:33:24.492  7412  7432 I DRRestoreProbe: volume=external_primary collection=images mode=MATCH_ONLY rows=2 foreign=0 unknownOwner=1 error=-
+12-26 06:33:24.492  7412  7432 I DRRestoreProbe:   row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+12-26 06:33:24.492  7412  7432 I DRRestoreProbe:   row id=1000000021 name=drrestore-probe-1798266804072.jpg owner=com.drrestore.app expires=1800858804
+12-26 06:33:24.492  7412  7432 I DRRestoreProbe:   owner: com.drrestore.app
+12-26 06:33:24.492  7412  7432 I DRRestoreProbe: volume=external_primary collection=images mode=MATCH_INCLUDE rows=2 foreign=0 unknownOwner=1 error=-
+12-26 06:33:24.492  7412  7432 I DRRestoreProbe:   row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+12-26 06:33:24.492  7412  7432 I DRRestoreProbe:   row id=1000000021 name=drrestore-probe-1798266804072.jpg owner=com.drrestore.app expires=1800858804
+12-26 06:33:24.492  7412  7432 I DRRestoreProbe:   owner: com.drrestore.app
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe: volume=external_primary collection=video mode=MATCH_ONLY rows=0 foreign=0 unknownOwner=0 error=-
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe: volume=external_primary collection=video mode=MATCH_INCLUDE rows=0 foreign=0 unknownOwner=0 error=-
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe: volume=external_primary collection=audio mode=MATCH_ONLY rows=0 foreign=0 unknownOwner=0 error=-
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe: volume=external_primary collection=audio mode=MATCH_INCLUDE rows=0 foreign=0 unknownOwner=0 error=-
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe: volume=external_primary collection=downloads mode=MATCH_ONLY rows=0 foreign=0 unknownOwner=0 error=-
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe: volume=external_primary collection=downloads mode=MATCH_INCLUDE rows=0 foreign=0 unknownOwner=0 error=-
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe: volume=external_primary collection=files mode=MATCH_ONLY rows=2 foreign=0 unknownOwner=1 error=-
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe:   row id=1000000019 name=ownerprobe-1798266681056.jpg owner=- expires=1800858682
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe:   row id=1000000021 name=drrestore-probe-1798266804072.jpg owner=com.drrestore.app expires=1800858804
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe:   owner: com.drrestore.app
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe: volume=external_primary collection=files mode=MATCH_INCLUDE rows=20 foreign=0 unknownOwner=19 error=-
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe:   row id=1000000002 name=emulated owner=- expires=?
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe:   row id=1000000003 name=0 owner=- expires=?
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe:   row id=1000000004 name=Music owner=- expires=?
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe:   row id=1000000005 name=Podcasts owner=- expires=?
+12-26 06:33:24.493  7412  7432 I DRRestoreProbe:   row id=1000000006 name=Ringtones owner=- expires=?
+12-26 06:33:24.494  7412  7432 I DRRestoreProbe:   row id=1000000007 name=Alarms owner=- expires=?
+12-26 06:33:24.494  7412  7432 I DRRestoreProbe:   row id=1000000008 name=Notifications owner=- expires=?
+12-26 06:33:24.494  7412  7432 I DRRestoreProbe:   row id=1000000009 name=Pictures owner=- expires=?
+12-26 06:33:24.494  7412  7432 I DRRestoreProbe:   row id=1000000010 name=Movies owner=- expires=?
+12-26 06:33:24.494  7412  7432 I DRRestoreProbe:   row id=1000000011 name=DCIM owner=- expires=?
+12-26 06:33:24.494  7412  7432 I DRRestoreProbe:   owner: com.drrestore.app
+12-26 06:33:24.494  7412  7432 I DRRestoreProbe: 
+12-26 06:33:24.494  7412  7432 I DRRestoreProbe: verdicts: Q1=YES, Q2=YES
+12-26 06:33:24.495  7412  7432 I DRRestoreProbe: legend: YES=observed, NO=observed absent, PARTIAL=mixed, INCONCLUSIVE=not enough evidence
+12-26 06:33:24.495  7412  7432 I DRRestoreProbe: 
+12-26 06:33:24.498  7412  7432 I TestRunner: finished: seedTrashedPhotoThenRunProbe(com.drrestore.app.SeedAndProbeTest)
+12-26 06:33:24.509  7412  7432 I TestRunner: run finished: 1 tests, 0 failed, 0 ignored
 ```
 ## Phase 3: recover scan on device (files/recover-report.txt)
 
 ```
-cat: files/recover-report.txt: No such file or directory
+DR-RESTORE Phase 3 device report
+device: Google sdk_gphone64_x86_64 / Android 14 (API 34)
+all-files access: true
+duration: 2805 ms
+
+openable images: 1 (files carved 7, skipped 0, bytes 112594)
+  seeded photo: CARVED_JPEG 320x240 55482 B from /storage/emulated/0/Pictures/DRRestoreProbe/.trashed-4102444800-drrestore-probe.jpg
+seeded photo bytes: 55482, sha256 a229a27d54b2d06d95a120e40633af0e3c232dd47ac856c910f21b0046ba3377
+seeded copies: [/storage/emulated/0/Pictures/DRRestoreProbe/.trashed-4102444800-drrestore-probe.jpg, /storage/emulated/0/Pictures/DRRestoreProbe/.thumbnails/.trashed-4102444800-drrestore-thumb.jpg]
+
+databases read: 1, skipped: 0
+  seeded database: pageSize=4096 pages=8 tables=[android_metadata, chat, message] live=181 recovered=41
+  by source: {PAGE_CARVE=39, FILE_CARVE=2}
+  wal=0/0 journal=0 secureDelete=false
+  deleted messages recovered: 40/40 (100.0%)
+  live messages reported as recovered: 0/160
+
+messages extracted: 40
+  16@s.whatsapp.net | 1700011700000 | DRR-0195 yaar kal milte hain | PAGE_CARVE
+  11@s.whatsapp.net | 1700011400000 | DRR-0190 yaar kal milte hain | PAGE_CARVE
+  6@s.whatsapp.net | 1700011100000 | DRR-0185 yaar kal milte hain | PAGE_CARVE
+  1@s.whatsapp.net | 1700010800000 | DRR-0180 yaar kal milte hain | PAGE_CARVE
+  16@s.whatsapp.net | 1700010500000 | DRR-0175 yaar kal milte hain | PAGE_CARVE
+
+notes:
 ```
 ### export check (files/export-report.txt)
 ```
-cat: files/export-report.txt: No such file or directory
-```
+TEXT: 4772 B -> Download/DR-Restore/dr-restore-20261226-063450.txt (content://media/external/downloads/1000000030)
+JSON: 8226 B -> Download/DR-Restore/dr-restore-20261226-063450.json (content://media/external/downloads/1000000031)
+CSV: 4447 B -> Download/DR-Restore/dr-restore-20261226-063450.csv (content://media/external/downloads/1000000032)
+TEXT read back: 4772 B, 87 lines
+JSON read back: 8226 B, 94 lines
+CSV read back: 4447 B, 41 lines
+csv rows: 40
+json braces balanced: 47 pairs
+MediaStore reports dr-restore-20261226-063450.csv = 4447 B```
 ### logcat
 ```
+12-26 06:34:05.419  7652  7670 I TestRunner: run started: 3 tests
+12-26 06:34:05.421  7652  7670 I TestRunner: started: seededDeletionsAreRecoveredOnDevice(com.drrestore.app.RecoverScanInstrumentedTest)
+12-26 06:34:15.122  7652  7670 I DRRestoreProbe: seeded /storage/emulated/0/Documents/DRRestoreProbe/probe_msgstore.db: 40 deleted, 160 live messages
+12-26 06:34:17.961  7652  7670 I DRRestoreProbe: DR-RESTORE Phase 3 device report
+12-26 06:34:17.962  7652  7670 I DRRestoreProbe: device: Google sdk_gphone64_x86_64 / Android 14 (API 34)
+12-26 06:34:17.962  7652  7670 I DRRestoreProbe: all-files access: true
+12-26 06:34:17.962  7652  7670 I DRRestoreProbe: duration: 2805 ms
+12-26 06:34:17.963  7652  7670 I DRRestoreProbe: 
+12-26 06:34:17.963  7652  7670 I DRRestoreProbe: openable images: 1 (files carved 7, skipped 0, bytes 112594)
+12-26 06:34:17.963  7652  7670 I DRRestoreProbe:   seeded photo: CARVED_JPEG 320x240 55482 B from /storage/emulated/0/Pictures/DRRestoreProbe/.trashed-4102444800-drrestore-probe.jpg
+12-26 06:34:17.963  7652  7670 I DRRestoreProbe: seeded photo bytes: 55482, sha256 a229a27d54b2d06d95a120e40633af0e3c232dd47ac856c910f21b0046ba3377
+12-26 06:34:17.964  7652  7670 I DRRestoreProbe: seeded copies: [/storage/emulated/0/Pictures/DRRestoreProbe/.trashed-4102444800-drrestore-probe.jpg, /storage/emulated/0/Pictures/DRRestoreProbe/.thumbnails/.trashed-4102444800-drrestore-thumb.jpg]
+12-26 06:34:17.964  7652  7670 I DRRestoreProbe: 
+12-26 06:34:17.964  7652  7670 I DRRestoreProbe: databases read: 1, skipped: 0
+12-26 06:34:17.964  7652  7670 I DRRestoreProbe:   seeded database: pageSize=4096 pages=8 tables=[android_metadata, chat, message] live=181 recovered=41
+12-26 06:34:17.965  7652  7670 I DRRestoreProbe:   by source: {PAGE_CARVE=39, FILE_CARVE=2}
+12-26 06:34:17.965  7652  7670 I DRRestoreProbe:   wal=0/0 journal=0 secureDelete=false
+12-26 06:34:17.965  7652  7670 I DRRestoreProbe:   deleted messages recovered: 40/40 (100.0%)
+12-26 06:34:17.965  7652  7670 I DRRestoreProbe:   live messages reported as recovered: 0/160
+12-26 06:34:17.965  7652  7670 I DRRestoreProbe: 
+12-26 06:34:17.965  7652  7670 I DRRestoreProbe: messages extracted: 40
+12-26 06:34:17.965  7652  7670 I DRRestoreProbe:   16@s.whatsapp.net | 1700011700000 | DRR-0195 yaar kal milte hain | PAGE_CARVE
+12-26 06:34:17.965  7652  7670 I DRRestoreProbe:   11@s.whatsapp.net | 1700011400000 | DRR-0190 yaar kal milte hain | PAGE_CARVE
+12-26 06:34:17.965  7652  7670 I DRRestoreProbe:   6@s.whatsapp.net | 1700011100000 | DRR-0185 yaar kal milte hain | PAGE_CARVE
+12-26 06:34:17.965  7652  7670 I DRRestoreProbe:   1@s.whatsapp.net | 1700010800000 | DRR-0180 yaar kal milte hain | PAGE_CARVE
+12-26 06:34:17.966  7652  7670 I DRRestoreProbe:   16@s.whatsapp.net | 1700010500000 | DRR-0175 yaar kal milte hain | PAGE_CARVE
+12-26 06:34:17.966  7652  7670 I DRRestoreProbe: 
+12-26 06:34:17.966  7652  7670 I DRRestoreProbe: notes:
+12-26 06:34:17.966  7652  7670 I DRRestoreProbe: 
+12-26 06:34:20.091  7652  7670 I TestRunner: finished: seededDeletionsAreRecoveredOnDevice(com.drrestore.app.RecoverScanInstrumentedTest)
+12-26 06:34:20.120  7652  7670 I TestRunner: started: recoverScreenShowsCarvedPhotosAndMessagesOnDevice(com.drrestore.app.RecoverScanInstrumentedTest)
+12-26 06:34:28.852  7652  7670 I DRRestoreProbe: seeded /storage/emulated/0/Documents/DRRestoreProbe/probe_msgstore.db: 40 deleted, 160 live messages
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: DR-RESTORE Phase 3 device report
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: device: Google sdk_gphone64_x86_64 / Android 14 (API 34)
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: all-files access: true
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: duration: 2293 ms
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: 
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: openable images: 1 (files carved 7, skipped 0, bytes 112594)
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe:   seeded photo: CARVED_JPEG 320x240 55482 B from /storage/emulated/0/Pictures/DRRestoreProbe/.trashed-4102444800-drrestore-probe.jpg
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: seeded photo bytes: 55482, sha256 a229a27d54b2d06d95a120e40633af0e3c232dd47ac856c910f21b0046ba3377
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: seeded copies: [/storage/emulated/0/Pictures/DRRestoreProbe/.trashed-4102444800-drrestore-probe.jpg, /storage/emulated/0/Pictures/DRRestoreProbe/.thumbnails/.trashed-4102444800-drrestore-thumb.jpg]
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: 
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: databases read: 1, skipped: 0
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe:   seeded database: pageSize=4096 pages=8 tables=[android_metadata, chat, message] live=181 recovered=41
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe:   by source: {PAGE_CARVE=39, FILE_CARVE=2}
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe:   wal=0/0 journal=0 secureDelete=false
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe:   deleted messages recovered: 40/40 (100.0%)
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe:   live messages reported as recovered: 0/160
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: 
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: messages extracted: 40
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe:   16@s.whatsapp.net | 1700011700000 | DRR-0195 yaar kal milte hain | PAGE_CARVE
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe:   11@s.whatsapp.net | 1700011400000 | DRR-0190 yaar kal milte hain | PAGE_CARVE
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe:   6@s.whatsapp.net | 1700011100000 | DRR-0185 yaar kal milte hain | PAGE_CARVE
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe:   1@s.whatsapp.net | 1700010800000 | DRR-0180 yaar kal milte hain | PAGE_CARVE
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe:   16@s.whatsapp.net | 1700010500000 | DRR-0175 yaar kal milte hain | PAGE_CARVE
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: 
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: notes:
+12-26 06:34:31.156  7652  7670 I DRRestoreProbe: 
+12-26 06:34:36.550  7652  7670 I DRRestoreProbe: ui export: Text report: 4772 B → Download/DR-Restore/dr-restore-20261226-063435.txt
+12-26 06:34:39.248  7652  7670 I TestRunner: finished: recoverScreenShowsCarvedPhotosAndMessagesOnDevice(com.drrestore.app.RecoverScanInstrumentedTest)
+12-26 06:34:39.251  7652  7670 I TestRunner: started: exportWritesEveryFormatWhereTheUiSaysItDid(com.drrestore.app.RecoverScanInstrumentedTest)
+12-26 06:34:48.413  7652  7670 I DRRestoreProbe: seeded /storage/emulated/0/Documents/DRRestoreProbe/probe_msgstore.db: 40 deleted, 160 live messages
+12-26 06:34:50.064  7652  7670 I DRRestoreProbe: export TEXT: Text report: 4772 B → Download/DR-Restore/dr-restore-20261226-063450.txt uri=content://media/external/downloads/1000000030
+12-26 06:34:50.119  7652  7670 I DRRestoreProbe: export JSON: JSON: 8226 B → Download/DR-Restore/dr-restore-20261226-063450.json uri=content://media/external/downloads/1000000031
+12-26 06:34:50.154  7652  7670 I DRRestoreProbe: export CSV: CSV (messages): 4447 B → Download/DR-Restore/dr-restore-20261226-063450.csv uri=content://media/external/downloads/1000000032
+12-26 06:34:50.205  7652  7670 I DRRestoreProbe: export: TEXT: 4772 B -> Download/DR-Restore/dr-restore-20261226-063450.txt (content://media/external/downloads/1000000030)
+12-26 06:34:50.205  7652  7670 I DRRestoreProbe: export: JSON: 8226 B -> Download/DR-Restore/dr-restore-20261226-063450.json (content://media/external/downloads/1000000031)
+12-26 06:34:50.205  7652  7670 I DRRestoreProbe: export: CSV: 4447 B -> Download/DR-Restore/dr-restore-20261226-063450.csv (content://media/external/downloads/1000000032)
+12-26 06:34:50.205  7652  7670 I DRRestoreProbe: export: TEXT read back: 4772 B, 87 lines
+12-26 06:34:50.205  7652  7670 I DRRestoreProbe: export: JSON read back: 8226 B, 94 lines
+12-26 06:34:50.205  7652  7670 I DRRestoreProbe: export: CSV read back: 4447 B, 41 lines
+12-26 06:34:50.205  7652  7670 I DRRestoreProbe: export: csv rows: 40
+12-26 06:34:50.205  7652  7670 I DRRestoreProbe: export: json braces balanced: 47 pairs
+12-26 06:34:50.205  7652  7670 I DRRestoreProbe: export: MediaStore reports dr-restore-20261226-063450.csv = 4447 B
+12-26 06:34:53.187  7652  7670 I TestRunner: finished: exportWritesEveryFormatWhereTheUiSaysItDid(com.drrestore.app.RecoverScanInstrumentedTest)
+12-26 06:34:53.189  7652  7670 I TestRunner: run finished: 3 tests, 0 failed, 0 ignored
 ```
 ## Instrumented tests that reported failures
 
 ```
-revoked (com.drrestore.app.TrashProbeInstrumentedTest) reported failing tests
-granted (com.drrestore.app.SeedAndProbeTest) reported failing tests
-phase3 (com.drrestore.app.RecoverScanInstrumentedTest) reported failing tests
 ```
 ## Emulator setup + gradle output
 ```
 == environment ==
 ANDROID_HOME=/usr/local/lib/android/sdk ANDROID_SDK_ROOT=/usr/local/lib/android/sdk
-crw-rw---- 1 root kvm 10, 232 Dec 26 05:57 /dev/kvm
-crw-rw-rw- 1 root kvm 10, 232 Dec 26 06:00 /dev/kvm
+crw-rw---- 1 root kvm 10, 232 Dec 26 06:21 /dev/kvm
+crw-rw-rw- 1 root kvm 10, 232 Dec 26 06:21 /dev/kvm
 SDK=/usr/local/lib/android/sdk
 SDKMGR=/usr/local/lib/android/sdk/cmdline-tools/latest/bin/sdkmanager
 == installing system image ==
@@ -61,10 +420,10 @@ Available Android Virtual Devices:
           Based on: Android 14.0 ("UpsideDownCake") Tag/ABI: google_apis/x86_64
   Sdcard: 512 MB
 total 16
-drwxr-xr-x 3 runner runner 4096 Dec 26 06:01 .
-drwxr-xr-x 3 runner runner 4096 Dec 26 06:01 ..
-drwxr-xr-x 2 runner runner 4096 Dec 26 06:01 probe34.avd
--rw-r--r-- 1 runner runner   84 Dec 26 06:01 probe34.ini
+drwxr-xr-x 3 runner runner 4096 Dec 26 06:22 .
+drwxr-xr-x 3 runner runner 4096 Dec 26 06:22 ..
+drwxr-xr-x 2 runner runner 4096 Dec 26 06:22 probe34.avd
+-rw-r--r-- 1 runner runner   84 Dec 26 06:22 probe34.ini
 == starting emulator ==
 Android emulator version 37.3.10.0 (build_id 16970787) (CL:N/A)
 Copyright (C) 2006-2024 The Android Open Source Project and many others.
@@ -87,14 +446,14 @@ INFO         |   androidboot.vbmeta.digest=451e57ed688ff746d2c636d52169ade253e2b
 INFO         |   androidboot.vbmeta.hash_alg=sha256
 INFO         |   androidboot.vbmeta.size=6656
 INFO         |   androidboot.veritymode=enforcing
-WARNING: cannnot unmap ptr 0x7f396f201000 as it is in the protected range from 0x7f38cf200000 to 0x7f396f400000
+WARNING: cannnot unmap ptr 0x7f1774c01000 as it is in the protected range from 0x7f16d4c00000 to 0x7f1774e00000
 INFO         | Monitoring duration of emulator setup.
 WARNING      | The emulator now requires a signed jwt token for gRPC access! Use the -grpc flag if you really want an open unprotected grpc port
 INFO         | Using security allow list from: /usr/local/lib/android/sdk/emulator/lib/emulator_access.json
-INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2758/jwks/a3ec55a6-cbdc-4889-841a-ac5ca2c5ad6e/active.jwk
-INFO         | Scanning /run/user/1001/avd/running/2758/jwks/a3ec55a6-cbdc-4889-841a-ac5ca2c5ad6e for jwk keys.
+INFO         | The active JSON Web Key Sets can be found here: /run/user/1001/avd/running/2849/jwks/267c65bc-f611-4eec-bfd8-baadca4eb4e9/active.jwk
+INFO         | Scanning /run/user/1001/avd/running/2849/jwks/267c65bc-f611-4eec-bfd8-baadca4eb4e9 for jwk keys.
 INFO         | Started GRPC server at 127.0.0.1:8554, security: Local, auth: +token
-INFO         | Advertising in: /run/user/1001/avd/running/pid_2758.ini
+INFO         | Advertising in: /run/user/1001/avd/running/pid_2849.ini
 INFO         | Successfully initialized netsim WiFi
 INFO         | Activated packet streamer for bluetooth emulation
 INFO         | Setting display: 0 configuration to: 1080x2340, dpi: 440x440 
@@ -103,14 +462,14 @@ INFO         | emulatorSetupEnvironment: Environment scene is not required
 USER_INFO    | Emulator is performing a full startup. This may take upto two minutes, or more.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
 WARNING      | Failed to process .ini file /home/runner/.android/emu-update-last-check.ini for reading.
-booted after 21s
+booted after 33s
 34
 Google
 == installing app ==
 [EmulatorConsole]: Failed to start Emulator console for 5554
-Installing APK 'ownerprobe-debug.apk' on 'emulator-5554 - 14' for :ownerprobe:debug
+Installing APK 'app-debug.apk' on 'emulator-5554 - 14' for :app:debug
 Installed on 1 device.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798264961262.json
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798266242942.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/DR-RESTORE/DR-RESTORE/build/reports/problems/problems-report.html
 
@@ -120,7 +479,7 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 4m 6s
+BUILD SUCCESSFUL in 7m 15s
 70 actionable tasks: 63 executed, 7 from cache
 MANAGE_EXTERNAL_STORAGE: allow
 == installing the second app (Q2 foreign-owner fixture) ==
@@ -130,88 +489,45 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD SUCCESSFUL in 14s
+BUILD SUCCESSFUL in 23s
 34 actionable tasks: 1 executed, 33 up-to-date
 Starting: Intent { cmp=com.drrestore.ownerprobe/.SeedActivity }
 --------- beginning of main
-12-26 06:06:51.976  6340  6380 I OwnerProbe: inserted content://media/external/images/media/1000000019, trashed rows=1 err=null
-12-26 06:06:51.976  6340  6380 I OwnerProbe: result: seeded+trashed ownerprobe-1798265211176.jpg (content://media/external/images/media/1000000019)
+12-26 06:31:22.451  6853  6948 I OwnerProbe: inserted content://media/external/images/media/1000000019, trashed rows=1 err=null
+12-26 06:31:22.451  6853  6948 I OwnerProbe: result: seeded+trashed ownerprobe-1798266681056.jpg (content://media/external/images/media/1000000019)
 == run A: All-files REVOKED (media permissions only) — decisive for Q2 ==
 MANAGE_EXTERNAL_STORAGE: deny
-> Task :app:generateDebugAndroidTestResValues FROM-CACHE
-> Task :app:bundleDebugClassesToCompileJar
-> Task :app:mapDebugAndroidTestSourceSetPaths
-> Task :app:generateDebugAndroidTestResources FROM-CACHE
-> Task :ownerprobe:writeDebugAndroidTestSigningConfigVersions
-> Task :ownerprobe:packageDebugAndroidTest
-> Task :ownerprobe:createDebugAndroidTestApkListingFileRedirect
-> Task :app:mergeDebugAndroidTestResources
-> Task :app:processDebugAndroidTestManifest
-> Task :app:processDebugAndroidTestResources
-
-> Task :app:compileDebugAndroidTestKotlin FAILED
-e: file:///home/runner/work/DR-RESTORE/DR-RESTORE/app/src/androidTest/java/com/drrestore/app/RecoverScanInstrumentedTest.kt:259:78 Suspend function 'suspend fun export(report: RecoveryReport, format: ExportFormat): ExportResult' can only be called from a coroutine or another suspend function.
-
-> Task :ownerprobe:connectedDebugAndroidTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798265221625.json
-
-[Incubating] Problems report is available at: file:///home/runner/work/DR-RESTORE/DR-RESTORE/build/reports/problems/problems-report.html
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':app:compileDebugAndroidTestKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
-   > Compilation error. See log for more details
-
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
-
-Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
-
-You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
-
-For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
-
-BUILD FAILED in 26s
-83 actionable tasks: 27 executed, 8 from cache, 48 up-to-date
----- revoked report bytes: 55 ----
-== run B: All-files GRANTED — decisive for Q1 ==
-MANAGE_EXTERNAL_STORAGE: allow
-> Task :app:packageDebug UP-TO-DATE
-> Task :app:createDebugApkListingFileRedirect UP-TO-DATE
-> Task :app:mergeDebugAndroidTestShaders
-> Task :app:compileDebugAndroidTestShaders NO-SOURCE
-> Task :app:generateDebugAndroidTestAssets UP-TO-DATE
-> Task :app:mergeDebugAndroidTestAssets
 > Task :app:compressDebugAndroidTestAssets FROM-CACHE
 > Task :app:desugarDebugAndroidTestFileDependencies FROM-CACHE
 > Task :app:checkDebugAndroidTestDuplicateClasses
 
 > Task :app:compileDebugAndroidTestKotlin
-e: file:///home/runner/work/DR-RESTORE/DR-RESTORE/app/src/androidTest/java/com/drrestore/app/RecoverScanInstrumentedTest.kt:259:78 Suspend function 'suspend fun export(report: RecoveryReport, format: ExportFormat): ExportResult' can only be called from a coroutine or another suspend function.
+w: file:///home/runner/work/DR-RESTORE/DR-RESTORE/app/src/androidTest/java/com/drrestore/app/TrashProbeInstrumentedTest.kt:39:34 Condition is always 'true'.
 
-> Task :app:compileDebugAndroidTestKotlin FAILED
+> Task :app:compileDebugAndroidTestJavaWithJavac NO-SOURCE
+> Task :app:dexBuilderDebugAndroidTest
+> Task :app:mergeDebugAndroidTestGlobalSynthetics FROM-CACHE
+> Task :app:processDebugAndroidTestJavaRes
 > Task :app:mergeExtDexDebugAndroidTest
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798265249076.json
+> Task :app:mergeLibDexDebugAndroidTest FROM-CACHE
+> Task :app:mergeDebugAndroidTestJavaResource
+> Task :app:mergeDebugAndroidTestJniLibFolders
+> Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
+> Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :app:mergeProjectDexDebugAndroidTest
+> Task :app:validateSigningDebugAndroidTest
+> Task :app:writeDebugAndroidTestSigningConfigVersions
+> Task :app:packageDebugAndroidTest
+> Task :app:createDebugAndroidTestApkListingFileRedirect
+[EmulatorConsole]: Failed to start Emulator console for 5554
+
+> Task :app:connectedDebugAndroidTest
+Starting 1 tests on emulator-5554 - 14
+
+Finished 1 tests on emulator-5554 - 14
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798266694223.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/DR-RESTORE/DR-RESTORE/build/reports/problems/problems-report.html
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':app:compileDebugAndroidTestKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
-   > Compilation error. See log for more details
-
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -219,41 +535,84 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 29s
-110 actionable tasks: 6 executed, 3 from cache, 101 up-to-date
----- granted report bytes: 55 ----
+BUILD SUCCESSFUL in 1m 21s
+122 actionable tasks: 41 executed, 13 from cache, 68 up-to-date
+---- revoked report bytes: 3662 ----
+== run B: All-files GRANTED — decisive for Q1 ==
+MANAGE_EXTERNAL_STORAGE: allow; rejectTime=+1s577ms ago
+> Task :app:createDebugApkListingFileRedirect UP-TO-DATE
+> Task :app:mergeDebugAndroidTestShaders UP-TO-DATE
+> Task :app:compileDebugAndroidTestShaders NO-SOURCE
+> Task :app:generateDebugAndroidTestAssets UP-TO-DATE
+> Task :app:mergeDebugAndroidTestAssets UP-TO-DATE
+> Task :app:compressDebugAndroidTestAssets UP-TO-DATE
+> Task :app:desugarDebugAndroidTestFileDependencies UP-TO-DATE
+> Task :app:dexBuilderDebugAndroidTest UP-TO-DATE
+> Task :app:mergeDebugAndroidTestGlobalSynthetics UP-TO-DATE
+> Task :app:processDebugAndroidTestJavaRes UP-TO-DATE
+> Task :app:mergeDebugAndroidTestJavaResource UP-TO-DATE
+> Task :app:checkDebugAndroidTestDuplicateClasses UP-TO-DATE
+> Task :app:mergeExtDexDebugAndroidTest UP-TO-DATE
+> Task :app:mergeLibDexDebugAndroidTest UP-TO-DATE
+> Task :app:mergeProjectDexDebugAndroidTest UP-TO-DATE
+> Task :app:mergeDebugAndroidTestJniLibFolders UP-TO-DATE
+> Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
+> Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
+> Task :app:validateSigningDebugAndroidTest UP-TO-DATE
+> Task :app:writeDebugAndroidTestSigningConfigVersions UP-TO-DATE
+> Task :app:packageDebugAndroidTest UP-TO-DATE
+> Task :app:createDebugAndroidTestApkListingFileRedirect UP-TO-DATE
+[EmulatorConsole]: Failed to start Emulator console for 5554
+
+> Task :app:connectedDebugAndroidTest
+Starting 1 tests on emulator-5554 - 14
+
+Finished 1 tests on emulator-5554 - 14
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798266775886.json
+
+[Incubating] Problems report is available at: file:///home/runner/work/DR-RESTORE/DR-RESTORE/build/reports/problems/problems-report.html
+
+Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
+
+You can use '--warning-mode all' to show the individual deprecation warnings and determine if they come from your own scripts or plugins.
+
+For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
+
+BUILD SUCCESSFUL in 34s
+122 actionable tasks: 2 executed, 120 up-to-date
+---- granted report bytes: 4577 ----
 == run C: Phase 3 recover scan (engine + carver + messages, All-files GRANTED) ==
 > Task :app:generateDebugAndroidTestAssets UP-TO-DATE
 > Task :app:mergeDebugAndroidTestAssets UP-TO-DATE
 > Task :app:compressDebugAndroidTestAssets UP-TO-DATE
 > Task :app:desugarDebugAndroidTestFileDependencies UP-TO-DATE
+> Task :app:dexBuilderDebugAndroidTest UP-TO-DATE
+> Task :app:mergeDebugAndroidTestGlobalSynthetics UP-TO-DATE
+> Task :app:processDebugAndroidTestJavaRes UP-TO-DATE
+> Task :app:mergeDebugAndroidTestJavaResource UP-TO-DATE
 > Task :app:checkDebugAndroidTestDuplicateClasses UP-TO-DATE
 > Task :app:mergeExtDexDebugAndroidTest UP-TO-DATE
-> Task :app:mergeLibDexDebugAndroidTest FROM-CACHE
-> Task :app:mergeDebugAndroidTestJniLibFolders
+> Task :app:mergeLibDexDebugAndroidTest UP-TO-DATE
+> Task :app:mergeProjectDexDebugAndroidTest UP-TO-DATE
+> Task :app:mergeDebugAndroidTestJniLibFolders UP-TO-DATE
 > Task :app:mergeDebugAndroidTestNativeLibs NO-SOURCE
 > Task :app:stripDebugAndroidTestDebugSymbols NO-SOURCE
-> Task :app:validateSigningDebugAndroidTest
-> Task :app:writeDebugAndroidTestSigningConfigVersions
+> Task :app:validateSigningDebugAndroidTest UP-TO-DATE
+> Task :app:writeDebugAndroidTestSigningConfigVersions UP-TO-DATE
+> Task :app:packageDebugAndroidTest UP-TO-DATE
+> Task :app:createDebugAndroidTestApkListingFileRedirect UP-TO-DATE
+[EmulatorConsole]: Failed to start Emulator console for 5554
 
-> Task :app:compileDebugAndroidTestKotlin FAILED
-e: file:///home/runner/work/DR-RESTORE/DR-RESTORE/app/src/androidTest/java/com/drrestore/app/RecoverScanInstrumentedTest.kt:259:78 Suspend function 'suspend fun export(report: RecoveryReport, format: ExportFormat): ExportResult' can only be called from a coroutine or another suspend function.
-gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798265279123.json
+> Task :app:connectedDebugAndroidTest
+Starting 3 tests on emulator-5554 - 14
+
+emulator-5554 - 14 Tests 0/3 completed. (0 skipped) (0 failed)
+emulator-5554 - 14 Tests 1/3 completed. (0 skipped) (0 failed)
+emulator-5554 - 14 Tests 2/3 completed. (0 skipped) (0 failed)
+Finished 3 tests on emulator-5554 - 14
+gradle/actions: Writing build results to /home/runner/work/_temp/.gradle-actions/build-results/__run-1798266812720.json
 
 [Incubating] Problems report is available at: file:///home/runner/work/DR-RESTORE/DR-RESTORE/build/reports/problems/problems-report.html
-
-FAILURE: Build failed with an exception.
-
-* What went wrong:
-Execution failed for task ':app:compileDebugAndroidTestKotlin'.
-> A failure occurred while executing org.jetbrains.kotlin.compilerRunner.GradleCompilerRunnerWithWorkers$GradleKotlinCompilerWorkAction
-   > Compilation error. See log for more details
-
-* Try:
-> Run with --stacktrace option to get the stack trace.
-> Run with --info or --debug option to get more log output.
-> Run with --scan to get full insights.
-> Get more help at https://help.gradle.org.
 
 Deprecated Gradle features were used in this build, making it incompatible with Gradle 9.0.
 
@@ -261,10 +620,10 @@ You can use '--warning-mode all' to show the individual deprecation warnings and
 
 For more on this, please refer to https://docs.gradle.org/8.13/userguide/command_line_interface.html#sec:command_line_warnings in the Gradle documentation.
 
-BUILD FAILED in 17s
-114 actionable tasks: 5 executed, 1 from cache, 108 up-to-date
----- phase3 report bytes: 55 ----
----- phase3 recover report bytes: 57 ----
+BUILD SUCCESSFUL in 1m 30s
+122 actionable tasks: 2 executed, 120 up-to-date
+---- phase3 report bytes: 4577 ----
+---- phase3 recover report bytes: 1360 ----
 == pulling report ==
-55 /tmp/probe-report.txt
+4577 /tmp/probe-report.txt
 ```
