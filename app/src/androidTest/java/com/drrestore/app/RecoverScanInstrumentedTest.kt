@@ -673,14 +673,10 @@ class RecoverScanInstrumentedTest {
             putExtra(Intent.EXTRA_STREAM, uri)
             addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
         }
-        val scenario = ActivityScenario.launch<MainActivity>(MainActivity::class.java)
+        // launched *with* the share intent: that is the cold-start path the system takes when a
+        // database is shared to an app that is not running
+        val scenario = ActivityScenario.launch<MainActivity>(shared)
         try {
-            // deliver the hand-over the way the system does: the activity is recreated with that
-            // intent, so onCreate sees it exactly as it would after "share to DR-RESTORE"
-            scenario.onActivity { activity ->
-                activity.intent = shared
-                activity.recreate()
-            }
             var copies = emptyList<File>()
             for (attempt in 1..40) {
                 Thread.sleep(500)
