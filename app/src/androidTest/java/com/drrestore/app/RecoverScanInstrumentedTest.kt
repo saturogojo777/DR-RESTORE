@@ -1,0 +1,282 @@
+package com.drrestore.app
+
+import android.content.Intent
+import android.database.sqlite.SQLiteDatabase
+import android.graphics.Bitmap
+import android.os.Build
+import android.os.Environment
+import android.util.Log
+import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.platform.app.InstrumentationRegistry
+import androidx.test.uiautomator.By
+import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
+import com.drrestore.app.di.ServiceLocator
+import com.drrestore.app.domain.model.ImageEvidence
+import com.drrestore.app.domain.model.RecoveryReport
+import kotlinx.coroutines.runBlocking
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertFalse
+import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertTrue
+import org.junit.Assume.assumeTrue
+import org.junit.Test
+import org.junit.runner.RunWith
+import java.io.ByteArrayOutputStream
+import java.io.File
+import java.security.MessageDigest
+import kotlin.random.Random
+
+/**
+ * Phase 3 on a real Android runtime: seed a deleted WhatsApp-shaped database and a photo renamed into
+ * MediaStore's trash, then run the **production** pipeline over shared storage and check what it
+ * proves.
+ *
+ * This is the first test in the project that runs the engine against a database written by Android's
+ * own SQLite (4096-byte pages, its own allocator) rather than against a generated 1024-byte-page
+ * fixture, and the first that renders the Recover screen.
+ *
+ * Emulator/CI usage:
+ *   adb shell appops set com.drrestore.app MANAGE_EXTERNAL_STORAGE allow
+ *   ./gradlew connectedDebugAndroidTest \
+ *     -Pandroid.testInstrumentationRunnerArguments.class=com.drrestore.app.RecoverScanInstrumentedTest
+ *
+ * The measured numbers are written to files/recover-report.txt so CI can pull them with run-as, and
+ * mirrored to logcat under the DRRestoreProbe tag.
+ */
+@RunWith(AndroidJUnit4::class)
+class RecoverScanInstrumentedTest {
+
+    private data class Seed(
+        val databasePath: String,
+        val deletedBodies: List<String>,
+        val liveBodies: List<String>,
+        val jpegSha256: String,
+        val jpegBytes: Int,
+        val trashPaths: List<String>,
+    )
+
+    private fun context() = InstrumentationRegistry.getInstrumentation().targetContext
+
+    private fun hasAllFiles(): Boolean =
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.R && Environment.isExternalStorageManager()
+
+    // ------------------------------------------------------------------ seeding
+
+    private fun root(): File = Environment.getExternalStorageDirectory()
+
+    private fun seed(): Seed {
+        val pictures = File(root(), "Pictures/DRRestoreProbe").apply { mkdirs() }
+        val thumbnails = File(pictures, ".thumbnails").apply { mkdirs() }
+        val documents = File(root(), "Documents/DRRestoreProbe").apply { mkdirs() }
+
+        // one real JPEG, renamed into MediaStore's 30-day bin; the same bytes also sit in a thumbnail
+        // cache, which is what a phone looks like after a photo is deleted with a preview cached
+        val jpeg = noiseJpeg(320, 240)
+        val trashName = ".trashed-4102444800-drrestore-probe.jpg"
+        val copies = listOf(
+            File(pictures, trashName),
+            File(thumbnails, ".trashed-4102444800-drrestore-thumb.jpg"),
+        )
+        for (copy in copies) copy.writeBytes(jpeg)
+
+        val databasePath = File(documents, "probe_msgstore.db").absolutePath
+        listOf("", "-wal", "-journal", "-shm").forEach { File(databasePath + it).delete() }
+        val deleted = seedDatabase(File(databasePath))
+
+        return Seed(
+            databasePath = databasePath,
+            deletedBodies = deleted.first,
+            liveBodies = deleted.second,
+            jpegSha256 = sha256(jpeg),
+            jpegBytes = jpeg.size,
+            trashPaths = copies.map { it.absolutePath },
+        )
+    }
+
+    /** Writes a WhatsApp-shaped database with real deletions and returns (deleted, live) bodies. */
+    private fun seedDatabase(file: File): Pair<List<String>, List<String>> {
+        val db = SQLiteDatabase.openOrCreateDatabase(file, null)
+        try {
+            // the point of the test is the bytes a normal delete leaves behind
+            db.rawQuery("PRAGMA journal_mode=DELETE", null).use { it.moveToFirst() }
+            db.rawQuery("PRAGMA secure_delete=OFF", null).use { it.moveToFirst() }
+            db.execSQL("CREATE TABLE chat(_id INTEGER PRIMARY KEY, jid TEXT, subject TEXT)")
+            db.execSQL(
+                "CREATE TABLE message(_id INTEGER PRIMARY KEY, key_remote_jid TEXT, data TEXT, " +
+                    "timestamp INTEGER, from_me INTEGER)",
+            )
+            val chats = 20
+            for (index in 1..chats) {
+                db.execSQL(
+                    "INSERT INTO chat(_id, jid, subject) VALUES (?,?,?)",
+                    arrayOf<Any>(index, "$index@s.whatsapp.net", "Chat $index"),
+                )
+            }
+            val messages = 200
+            for (index in 1..messages) {
+                db.execSQL(
+                    "INSERT INTO message(_id, key_remote_jid, data, timestamp, from_me) VALUES (?,?,?,?,?)",
+                    arrayOf<Any>(
+                        index,
+                        "${(index % chats) + 1}@s.whatsapp.net",
+                        body(index),
+                        1_700_000_000_000L + index * 60_000L,
+                        index % 2,
+                    ),
+                )
+            }
+            for (index in 1..messages) {
+                if (index % 5 == 0) db.execSQL("DELETE FROM message WHERE _id=?", arrayOf<Any>(index))
+            }
+        } finally {
+            db.close()
+        }
+        val deleted = (1..200).filter { it % 5 == 0 }.map { body(it) }
+        val live = (1..200).filter { it % 5 != 0 }.map { body(it) }
+        Log.i(TAG, "seeded ${file.absolutePath}: ${deleted.size} deleted, ${live.size} live messages")
+        return deleted to live
+    }
+
+    private fun body(index: Int) = "DRR-${index.toString().padStart(4, '0')} yaar kal milte hain"
+
+    private fun noiseJpeg(width: Int, height: Int): ByteArray {
+        val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
+        val random = Random(7)
+        val pixels = IntArray(width * height) { random.nextInt() or 0xFF000000.toInt() }
+        bitmap.setPixels(pixels, 0, width, 0, 0, width, height)
+        val out = ByteArrayOutputStream()
+        bitmap.compress(Bitmap.CompressFormat.JPEG, 85, out)
+        bitmap.recycle()
+        return out.toByteArray()
+    }
+
+    private fun sha256(bytes: ByteArray): String =
+        MessageDigest.getInstance("SHA-256").digest(bytes).joinToString("") { "%02x".format(it) }
+
+    // ------------------------------------------------------------------ tests
+
+    @Test
+    fun seededDeletionsAreRecoveredOnDevice() = runBlocking {
+        assumeTrue("needs All-files access (appops set … MANAGE_EXTERNAL_STORAGE allow)", hasAllFiles())
+        val seed = seed()
+        val report = ServiceLocator.runRecoveryScanUseCase(context())()
+        val rendered = render(report, seed)
+        File(context().filesDir, "recover-report.txt").writeText(rendered)
+        rendered.lines().forEach { Log.i(TAG, it) }
+
+        // 1. the photo: carved, deduplicated, and labelled as a carve
+        val images = report.images.images
+        val carved = images.filter { it.sha256 == seed.jpegSha256 }
+        assertTrue(
+            "the seeded photo must be carved exactly once (it exists in two files), got " +
+                "${carved.size} | $rendered",
+            carved.size == 1,
+        )
+        assertEquals(ImageEvidence.CARVED_JPEG, carved.single().evidence)
+        assertTrue("carved photo must report dimensions | $rendered", (carved.single().width ?: 0) > 0)
+
+        // 2. the database: found, read, and parsed with the page size Android chose
+        val database = report.databases.recovered.firstOrNull { it.target.path == seed.databasePath }
+        assertNotNull("seeded database not discovered | $rendered", database)
+        val result = database!!.result
+        assertTrue("page size must be plausible | $rendered", result.pageSize >= 1024)
+        assertTrue("the sealed tables must be parsed | $rendered", result.tablesFound.isNotEmpty())
+
+        // 3. messages: deleted ones back, live ones never claimed
+        val messageBodies = report.databases.messages.map { it.body }.toSet()
+        val claimedLive = messageBodies.filter { it in seed.liveBodies }
+        assertTrue(
+            "live messages must never be reported: $claimedLive | $rendered",
+            claimedLive.isEmpty(),
+        )
+        val recoveredDeleted = seed.deletedBodies.filter { it in messageBodies }
+        assertTrue(
+            "nothing at all was recovered from a database with secure_delete off | $rendered",
+            recoveredDeleted.isNotEmpty(),
+        )
+        assertTrue(
+            "recovered messages must carry their conversation | $rendered",
+            report.databases.messages.all { it.conversation != null },
+        )
+        assertFalse("a scan of seeded storage cannot be empty | $rendered", report.isEmpty)
+    }
+
+    @Test
+    fun recoverTabRunsTheScanOnDevice() {
+        assumeTrue("needs All-files access", hasAllFiles())
+        seed()
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val device = UiDevice.getInstance(instrumentation)
+        val intent = Intent(context(), MainActivity::class.java)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
+        context().startActivity(intent)
+
+        assertTrue("app did not start", device.wait(Until.hasObject(By.text("Probe (Phase 1)")), 60_000))
+        device.findObject(By.text("Recover (Phase 2)")).click()
+        assertTrue("Recover tab did not open", device.wait(Until.hasObject(By.text("Recovery scan")), 30_000))
+        device.findObject(By.text("Run scan")).click()
+
+        // the scan walks shared storage; on an emulator that takes seconds, on a phone minutes
+        val sawImages = device.wait(Until.hasObject(By.textStartsWith("Images (")), 240_000)
+        val sawMessages = device.wait(Until.hasObject(By.textStartsWith("Messages (")), 60_000)
+        val summary = device.findObjects(By.textStartsWith("images carved:")).map { it.text }
+        Log.i(TAG, "UI: images section=$sawImages messages section=$sawMessages summary=$summary")
+        assertTrue("the Recover screen never showed the Images section", sawImages)
+        assertTrue("the Recover screen never showed the Messages section", sawMessages)
+        assertTrue("summary line missing: $summary", summary.isNotEmpty())
+    }
+
+    // ------------------------------------------------------------------ report
+
+    private fun render(report: RecoveryReport, seed: Seed): String = buildString {
+        appendLine("DR-RESTORE Phase 3 device report")
+        appendLine("device: ${Build.MANUFACTURER} ${Build.MODEL} / Android ${Build.VERSION.RELEASE} (API ${Build.VERSION.SDK_INT})")
+        appendLine("all-files access: ${Environment.isExternalStorageManager()}")
+        appendLine("duration: ${report.durationMs} ms")
+        appendLine()
+        appendLine("openable images: ${report.images.images.size} (files carved ${report.images.filesScanned}, " +
+            "skipped ${report.images.filesSkipped}, bytes ${report.images.bytesScanned})")
+        for (image in report.images.images.filter { it.sha256 == seed.jpegSha256 }) {
+            appendLine("  seeded photo: ${image.evidence} ${image.width}x${image.height} " +
+                "${image.lengthBytes} B from ${image.sourcePath}")
+        }
+        appendLine("seeded photo bytes: ${seed.jpegBytes}, sha256 ${seed.jpegSha256}")
+        appendLine("seeded copies: ${seed.trashPaths}")
+        appendLine()
+        appendLine("databases read: ${report.databases.recovered.size}, skipped: ${report.databases.skipped.size}")
+        val database = report.databases.recovered.firstOrNull { it.target.path == seed.databasePath }
+        if (database == null) {
+            appendLine("  seeded database was NOT read; skipped entries:")
+            report.databases.skipped.forEach { appendLine("    ${it.path} — ${it.reason}") }
+        } else {
+            val result = database.result
+            appendLine("  seeded database: pageSize=${result.pageSize} pages=${result.pageCount} " +
+                "tables=${result.tablesFound} live=${result.liveRowCount} recovered=${result.records.size}")
+            appendLine("  by source: ${result.acceptedBySource}")
+            appendLine("  wal=${result.walValidFrames}/${result.walFrames} journal=${result.journalValidPages} " +
+                "secureDelete=${result.secureDeleteSuspected}")
+            val bodies = report.databases.messages.map { it.body }.toSet()
+            val recovered = seed.deletedBodies.count { it in bodies }
+            appendLine("  deleted messages recovered: $recovered/${seed.deletedBodies.size} " +
+                "(${percent(recovered, seed.deletedBodies.size)})")
+            val falseClaims = seed.liveBodies.count { it in bodies }
+            appendLine("  live messages reported as recovered: $falseClaims/${seed.liveBodies.size}")
+        }
+        appendLine()
+        appendLine("messages extracted: ${report.databases.messages.size}")
+        report.databases.messages.take(5).forEach {
+            appendLine("  ${it.conversation} | ${it.timestampMs} | ${it.body.take(40)} | ${it.source}")
+        }
+        appendLine()
+        appendLine("notes:")
+        report.notes.forEach { appendLine("  - $it") }
+    }
+
+    private fun percent(part: Int, total: Int): String =
+        if (total == 0) "n/a" else String.format("%.1f%%", part * 100.0 / total)
+
+    private companion object {
+        const val TAG = "DRRestoreProbe"
+    }
+}

@@ -129,6 +129,11 @@ jobs:
           adb shell appops get com.drrestore.app MANAGE_EXTERNAL_STORAGE | tee -a "$LOG" || true
           capture com.drrestore.app.SeedAndProbeTest granted
 
+          echo "== run C: Phase 3 recover scan (engine + carver + messages, All-files GRANTED) ==" | tee -a "$LOG"
+          capture com.drrestore.app.RecoverScanInstrumentedTest phase3
+          adb exec-out run-as com.drrestore.app cat files/recover-report.txt > /tmp/recover-phase3.txt 2>/dev/null || true
+          echo "---- phase3 recover report bytes: $(wc -c < /tmp/recover-phase3.txt 2>/dev/null) ----" | tee -a "$LOG"
+
           echo "== pulling report ==" | tee -a "$LOG"
           adb exec-out run-as com.drrestore.app cat files/probe-report.txt > /tmp/probe-report.txt 2>/dev/null || true
           wc -c /tmp/probe-report.txt | tee -a "$LOG" || true
@@ -157,6 +162,15 @@ jobs:
               grep -E "DRRestoreProbe|TestRunner|OwnerProbe" "/tmp/logcat-$label.txt" 2>/dev/null | tail -160 || echo "(no logcat)"
               echo '```'
             done
+            echo "## Phase 3: recover scan on device (files/recover-report.txt)"
+            echo
+            echo '```'
+            cat /tmp/recover-phase3.txt 2>/dev/null || echo "(no report file)"
+            echo '```'
+            echo "### logcat"
+            echo '```'
+            grep -E "DRRestoreProbe|TestRunner" /tmp/logcat-phase3.txt 2>/dev/null | tail -120 || echo "(no logcat)"
+            echo '```'
             echo "## Emulator setup + gradle output"
             echo '```'
             tail -250 /tmp/emulator-run.log 2>/dev/null || echo "(no setup log)"
