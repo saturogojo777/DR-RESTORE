@@ -256,7 +256,9 @@ class RecoverScanInstrumentedTest {
                         if (state.exporting == null) {
                             state = state.copy(exporting = format, exportError = null)
                             thread {
-                                val outcome = runCatching { exportRepository.export(report, format) }
+                                val outcome = runCatching {
+                                    runBlocking { exportRepository.export(report, format) }
+                                }
                                 composeRule.runOnUiThread {
                                     state = state.copy(
                                         exporting = null,
