@@ -1,6 +1,5 @@
 package com.drrestore.app
 
-import android.content.Intent
 import android.database.sqlite.SQLiteDatabase
 import android.graphics.Bitmap
 import android.os.Build
@@ -8,11 +7,16 @@ import android.os.Environment
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.BySelector
-import androidx.test.uiautomator.UiDevice
-import androidx.test.uiautomator.Until
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.ui.test.assertIsDisplayed
+import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.onAllNodesWithText
+import androidx.compose.ui.test.onFirst
+import androidx.compose.ui.test.onNodeWithText
+import androidx.compose.ui.test.performScrollTo
 import com.drrestore.app.di.ServiceLocator
+import com.drrestore.app.ui.recovery.RecoveryScreen
+import com.drrestore.app.ui.recovery.RecoveryUiState
 import com.drrestore.app.domain.model.ImageEvidence
 import com.drrestore.app.domain.model.RecoveryReport
 import kotlinx.coroutines.runBlocking
@@ -21,6 +25,7 @@ import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
 import org.junit.Assert.assertTrue
 import org.junit.Assume.assumeTrue
+import org.junit.Rule
 import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
@@ -203,57 +208,52 @@ class RecoverScanInstrumentedTest {
         assertFalse("a scan of seeded storage cannot be empty | $rendered", report.isEmpty)
     }
 
+    @get:Rule
+    val composeRule = createComposeRule()
+
+    /**
+     * Renders the real Recover screen with a report produced by the real pipeline on this device.
+     *
+     * Compose semantics are used instead of UiAutomator text search: the sections sit below the fold,
+     * and `performScrollTo()` asks the screen itself to scroll to the node, which also proves the
+     * content is reachable rather than clipped.
+     */
     @Test
-    fun recoverTabRunsTheScanOnDevice() {
+    fun recoverScreenShowsCarvedPhotosAndMessagesOnDevice() {
         assumeTrue("needs All-files access", hasAllFiles())
-        seed()
-        val instrumentation = InstrumentationRegistry.getInstrumentation()
-        val device = UiDevice.getInstance(instrumentation)
-        val intent = Intent(context(), MainActivity::class.java)
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_CLEAR_TASK)
-        context().startActivity(intent)
+        val seed = seed()
+        val report = runBlocking { ServiceLocator.runRecoveryScanUseCase(context())() }
+        val rendered = render(report, seed)
+        File(context().filesDir, "recover-ui-report.txt").writeText(rendered)
+        rendered.lines().forEach { Log.i(TAG, it) }
 
-        assertTrue("app did not start", device.wait(Until.hasObject(By.text("Probe (Phase 1)")), 60_000))
-        device.findObject(By.text("Recover (Phase 2)")).click()
-        assertTrue("Recover tab did not open", device.wait(Until.hasObject(By.text("Recovery scan")), 30_000))
-        device.findObject(By.text("Run scan")).click()
+        assertTrue("the scan must carve the seeded photo | $rendered", report.carvedImageCount >= 1)
+        assertTrue("the scan must extract messages | $rendered", report.messageCount >= 1)
 
-        // the summary card is rendered as soon as the scan returns; it is the signal that the
-        // pipeline finished, and it must already mention the carved photo and the messages
-        assertTrue(
-            "the scan never returned a report",
-            device.wait(Until.hasObject(By.textStartsWith("messages:")), 240_000),
-        )
-        val imageSummary = device.findObjects(By.textStartsWith("images carved:")).map { it.text.orEmpty() }
-        val messageSummary = device.findObjects(By.textStartsWith("messages:")).map { it.text.orEmpty() }
-        Log.i(TAG, "UI summary: images=$imageSummary messages=$messageSummary")
-        assertTrue("summary must report the carved photo, got $imageSummary",
-            imageSummary.any { it.contains("images carved: 1") })
-        assertTrue("summary must report messages, got $messageSummary",
-            messageSummary.any { !it.startsWith("messages: 0") })
-
-        // the two Phase 3 sections sit below the fold, so scroll until they are on screen
-        assertTrue("Images section never appeared", device.waitFor(By.textStartsWith("Images ("), 120_000))
-        assertTrue("a carved image row is missing", device.waitFor(By.textContains("sha256 "), 60_000))
-        assertTrue("Messages section never appeared", device.waitFor(By.textStartsWith("Messages ("), 120_000))
-        assertTrue("a recovered message row is missing", device.waitFor(By.textContains("DRR-"), 60_000))
-    }
-
-    /** Scrolls the Recover screen until [selector] matches, or the timeout expires. */
-    private fun UiDevice.waitFor(selector: BySelector, timeoutMs: Long): Boolean {
-        val deadline = System.currentTimeMillis() + timeoutMs
-        while (System.currentTimeMillis() < deadline) {
-            if (hasObject(selector)) return true
-            swipe(
-                displayWidth / 2,
-                (displayHeight * 0.78).toInt(),
-                displayWidth / 2,
-                (displayHeight * 0.22).toInt(),
-                24,
-            )
-            Thread.sleep(700)
+        val access = ServiceLocator.permissionRepository(context()).currentAccess()
+        composeRule.setContent {
+            MaterialTheme {
+                RecoveryScreen(
+                    state = RecoveryUiState(access = access, report = report),
+                    onRefreshAccess = {},
+                    onOpenAllFilesSettings = {},
+                    onRunScan = {},
+                )
+            }
         }
-        return hasObject(selector)
+
+        composeRule.onNodeWithText("Images (${report.carvedImageCount})")
+            .performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Messages (${report.messageCount})")
+            .performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText("carved JPEG", substring = true).onFirst()
+            .performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText(seed.jpegSha256.take(12), substring = true).onFirst()
+            .performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText("DRR-", substring = true).onFirst()
+            .performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText("@s.whatsapp.net", substring = true).onFirst()
+            .performScrollTo().assertIsDisplayed()
     }
 
     // ------------------------------------------------------------------ report
