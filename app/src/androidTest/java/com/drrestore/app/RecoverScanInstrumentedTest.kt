@@ -10,6 +10,9 @@ import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.test.assertCountEquals
 import androidx.compose.ui.test.assertIsDisplayed
 import androidx.compose.ui.test.junit4.createComposeRule
@@ -35,6 +38,7 @@ import org.junit.Test
 import org.junit.runner.RunWith
 import java.io.ByteArrayOutputStream
 import java.io.File
+import kotlin.concurrent.thread
 import java.security.MessageDigest
 import kotlin.random.Random
 
@@ -236,14 +240,33 @@ class RecoverScanInstrumentedTest {
         assertTrue("the scan must extract messages | $rendered", report.messageCount >= 1)
 
         val access = ServiceLocator.permissionRepository(context()).currentAccess()
+        val exportRepository = ServiceLocator.recoveryExportRepository(context())
+        // The screen holds no state of its own: it renders whatever state it is given and
+        // reports intent through callbacks. This holder performs the same transitions the
+        // ViewModel performs, so the export card is driven for real.
+        var state by mutableStateOf(RecoveryUiState(access = access, report = report))
         composeRule.setContent {
             MaterialTheme {
                 RecoveryScreen(
-                    state = RecoveryUiState(access = access, report = report),
+                    state = state,
                     onRefreshAccess = {},
                     onOpenAllFilesSettings = {},
                     onRunScan = {},
-                    onExport = {},
+                    onExport = { format ->
+                        if (state.exporting == null) {
+                            state = state.copy(exporting = format, exportError = null)
+                            thread {
+                                val outcome = runCatching { exportRepository.export(report, format) }
+                                composeRule.runOnUiThread {
+                                    state = state.copy(
+                                        exporting = null,
+                                        lastExport = outcome.getOrNull(),
+                                        exportError = outcome.exceptionOrNull()?.message,
+                                    )
+                                }
+                            }
+                        }
+                    },
                 )
             }
         }
@@ -270,6 +293,43 @@ class RecoverScanInstrumentedTest {
             .performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("DRR-", substring = true).onFirst()
             .performScrollTo().assertIsDisplayed()
+
+        // ---- export: tap the real button, then check what the user is told and what hit the disk
+        composeRule.onNodeWithText("Export").performScrollTo().assertIsDisplayed()
+        composeRule.onNodeWithText("Text report").performScrollTo().performClick()
+        composeRule.waitUntil(timeoutMillis = 30_000) {
+            composeRule.onAllNodesWithText("saved: ", substring = true).fetchSemanticsNodes().isNotEmpty()
+        }
+        // the card must say all three things the user needs: which format, how big, where
+        composeRule.onAllNodesWithText("saved: Text report:", substring = true).onFirst()
+            .performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText(" B \u2192 ", substring = true).onFirst()
+            .performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText("Download/DR-Restore/dr-restore-", substring = true).onFirst()
+            .performScrollTo().assertIsDisplayed()
+        // and the file really is where the card says it is
+        val exported = state.lastExport ?: error("no export result in state")
+        val name = exported.displayPath.substringAfterLast('/')
+        assertTrue("the export must be a .txt file", name.endsWith(".txt"))
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            val cursor = context().contentResolver.query(
+                MediaStore.Downloads.EXTERNAL_CONTENT_URI,
+                arrayOf(MediaStore.MediaColumns.DISPLAY_NAME),
+                "${MediaStore.MediaColumns.DISPLAY_NAME} = ?",
+                arrayOf(name),
+                null,
+            ) ?: error("MediaStore query refused")
+            cursor.use { assertTrue("MediaStore must list $name after the tap", it.moveToFirst()) }
+        }
+        Log.i(TAG, "ui export: ${exported.summary}")
+        File(context().filesDir, "recover-ui-export.txt").writeText(
+            buildString {
+                appendLine("export card said: saved: ${exported.summary}")
+                appendLine("uri: ${exported.uri}")
+                appendLine("bytes: ${exported.bytes}")
+                appendLine("media store listed: $name")
+            },
+        )
     }
 
     /**
@@ -293,16 +353,44 @@ class RecoverScanInstrumentedTest {
         }
         assertTrue("every format must write bytes: $lines", results.all { it.bytes > 0 })
 
-        // read one back through its own URI, exactly like a share target would
+        // read each one back through its own URI, exactly like a share target would
+        fun readBack(format: ExportFormat): String {
+            val result = results.single { it.format == format }
+            return context().contentResolver.openInputStream(Uri.parse(result.uri))?.use {
+                String(it.readBytes(), Charsets.UTF_8)
+            } ?: error("could not read back ${result.uri}")
+        }
+        listOf(ExportFormat.TEXT, ExportFormat.JSON, ExportFormat.CSV).forEach { format ->
+            val body = readBack(format)
+            lines += "${format.name} read back: ${body.toByteArray(Charsets.UTF_8).size} B, " +
+                "${body.trimEnd().lines().size} lines"
+        }
+
+        // the CSV is the messages table: header, one row per message, bodies intact
         val csv = results.single { it.format == ExportFormat.CSV }
-        val content = context().contentResolver.openInputStream(Uri.parse(csv.uri))?.use {
-            String(it.readBytes(), Charsets.UTF_8)
-        } ?: error("could not read back ${csv.uri}")
+        val content = readBack(ExportFormat.CSV)
         assertTrue("csv must start with its header", content.startsWith("platform,conversation,"))
         assertTrue("csv must contain the recovered bodies", content.contains("DRR-"))
-        assertTrue("csv must contain the seeded database path", content.contains("probe_msgstore.db"))
-        lines += "csv first line: " + content.lineSequence().first()
-        lines += "csv data rows: " + (content.trimEnd().lines().size - 1)
+        assertTrue("csv must name the source table", content.contains(",message,"))
+        assertTrue("every csv row must start on its own line", content.contains("\nWHATSAPP,"))
+        lines += "csv rows: " + (Regex("(?m)^(WHATSAPP|SMS_MMS|OTHER),").findAll(content).count())
+
+        // the text report is the human one: it has to name the file that was scanned and admit the limits
+        val text = readBack(ExportFormat.TEXT)
+        assertTrue("text must name the scanned database", text.contains("probe_msgstore.db"))
+        assertTrue("text must have a messages section", text.contains("== MESSAGES =="))
+        assertTrue("text must have a limits section", text.contains("== LIMITS =="))
+        assertTrue("text must show a chat heading", text.contains("-- [WHATSAPP] 1@s.whatsapp.net"))
+
+        // the JSON carries the same database path plus raw epoch milliseconds
+        val json = readBack(ExportFormat.JSON)
+        assertTrue("json must name the scanned database", json.contains("probe_msgstore.db"))
+        assertTrue(
+            "json must carry raw epoch ms",
+            Regex("\"timestamp_ms\": 1[0-9]{12}").containsMatchIn(json),
+        )
+        assertTrue(json.count { it == '{' } == json.count { it == '}' })
+        lines += "json braces balanced: ${json.count { it == '{' }} pairs"
 
         // ... and MediaStore must agree about its size
         val name = csv.displayPath.substringAfterLast('/')
