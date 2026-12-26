@@ -1,16 +1,16 @@
 # CI build proof (success)
 
-- commit: `b411873fb6ca1b19f0eba20a9e8572a3bd5a9cdc`
-- run: https://github.com/saturogojo777/DR-RESTORE/actions/runs/51910515504
+- commit: `1043b36937e6bf7b18a502b92f6a655209f871c4`
+- run: https://github.com/saturogojo777/DR-RESTORE/actions/runs/51912664163
 - runner: Linux, JDK 17 (temurin)
 
 ```
 > Task :app:assembleDebug
-BUILD SUCCESSFUL in 3m 9s
+BUILD SUCCESSFUL in 4m 1s
 > Task :app:assembleDebugAndroidTest
-BUILD SUCCESSFUL in 42s
+BUILD SUCCESSFUL in 55s
 > Task :app:testDebugUnitTest
-BUILD SUCCESSFUL in 29s
+BUILD SUCCESSFUL in 37s
 
 com.drrestore.app.ProbeVerdictEvaluatorTest: 9 tests, 0 failed
 com.drrestore.app.data.carve.ImageCarverTest: 7 tests, 0 failed
@@ -20,14 +20,15 @@ com.drrestore.app.data.sqlite.DatabaseDiscoveryTest: 6 tests, 0 failed
 com.drrestore.app.data.sqlite.SqliteFormatTest: 7 tests, 0 failed
 com.drrestore.app.data.sqlite.SqliteRecoveryEngineTest: 7 tests, 0 failed
 com.drrestore.app.domain.export.RecoveryExporterTest: 8 tests, 0 failed
+com.drrestore.app.domain.export.ShareRequestTest: 5 tests, 0 failed
 com.drrestore.app.domain.messages.MessageExtractorTest: 9 tests, 0 failed
 com.drrestore.app.domain.messages.MessageThreadsTest: 9 tests, 0 failed
 com.drrestore.app.domain.usecase.RunRecoveryScanUseCaseTest: 5 tests, 0 failed
 com.drrestore.app.ui.format.MessageTimeTest: 5 tests, 0 failed
-unit tests total: 84, failed: 0
+unit tests total: 89, failed: 0
 
 total 10308
--rw-r--r-- 1 runner runner 10549749 Dec 26 06:43 app-debug.apk
--rw-r--r-- 1 runner runner      408 Dec 26 06:43 output-metadata.json
-0a7de5c073d8db2a0d73846d958277e148dc31bc9912c687333c894e750d9b2f  app/build/outputs/apk/debug/app-debug.apk
+-rw-r--r-- 1 runner runner 10550589 Dec 26 07:05 app-debug.apk
+-rw-r--r-- 1 runner runner      408 Dec 26 07:05 output-metadata.json
+75617ed914f86bbc64d06f25886d173426e6f526f1f9b9333cc4ed8794b7c0bc  app/build/outputs/apk/debug/app-debug.apk
 ```
