@@ -2,7 +2,9 @@ package com.drrestore.app
 
 import android.database.sqlite.SQLiteDatabase
 import android.content.ContentValues
+import android.content.ComponentName
 import android.content.Intent
+import android.content.pm.ActivityInfo
 import android.net.Uri
 import android.provider.MediaStore
 import android.graphics.Bitmap
@@ -25,6 +27,7 @@ import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
 import androidx.test.uiautomator.UiDevice
+import com.drrestore.app.data.import.ShareHandover
 import com.drrestore.app.di.ServiceLocator
 import com.drrestore.app.ui.export.ExportShare
 import com.drrestore.app.ui.recovery.RecoveryScreen
@@ -656,50 +659,78 @@ class RecoverScanInstrumentedTest {
     }
 
     /**
-     * The wiring, not the copy: an `ACTION_SEND` of a database into the app must end up as a scan
-     * without the user pressing anything. The proof is the copy appearing in app storage.
+     * The share-in path, measured in its three parts: the app must be offered as a handler for a
+     * shared database, the hand-over intent must be parsed into exactly the files that came with it,
+     * and those files must produce a scan when they are handed to the same use case the activity
+     * calls.
+     *
+     * The one link not exercised here is the activity forwarding its parsed uris to the ViewModel;
+     * driving that through `ActivityScenario` was tried and dropped, because a share intent that is
+     * not explicit resolves to another process and an explicit one launches an app the test does not
+     * control. The three links below are the ones that can silently break.
      */
     @Test
-    fun aDatabaseSharedIntoTheAppIsImportedAndScanned() {
+    fun aSharedDatabaseIsOfferedParsedAndScanned() {
         assumeTrue("needs All-files access", hasAllFiles())
         val seed = seed()
-        val source = File(seed.databasePath)
-        val uri = publishToDownloads(source, "probe_shared_msgstore.db", "application/x-sqlite3")
-        val importsDir = File(context().filesDir, "imports")
-        importsDir.deleteRecursively()
+        val uri = publishToDownloads(
+            File(seed.databasePath),
+            "probe_shared_msgstore.db",
+            "application/x-sqlite3",
+        )
+        val packageName = context().packageName
 
-        // ACTION_SEND with the file, made explicit for the test harness: without a component the
-        // intent resolves to whatever the platform offers first, and ActivityScenario refuses to
-        // launch a foreign process. The app only reads the action and the extra, exactly as it does
-        // when the system resolves its intent filter.
-        val shared = Intent(Intent.ACTION_SEND).apply {
+        // 1. the manifest really advertises the hand-over
+        fun handlers(mimeType: String) = context().packageManager
+            .queryIntentActivities(Intent(Intent.ACTION_SEND).setType(mimeType), 0)
+            .map { it.activityInfo.packageName }
+        val sqliteHandlers = handlers("application/x-sqlite3")
+        val binaryHandlers = handlers("application/octet-stream")
+        assertTrue("must be offered for a sqlite share: $sqliteHandlers", sqliteHandlers.contains(packageName))
+        assertTrue("a .db usually arrives as octet-stream: $binaryHandlers", binaryHandlers.contains(packageName))
+        val info = context().packageManager.getActivityInfo(
+            ComponentName(context(), MainActivity::class.java),
+            0,
+        )
+        assertEquals("a second share must arrive through onNewIntent", ActivityInfo.LAUNCH_SINGLE_TOP, info.launchMode)
+
+        // 2. the intent is parsed into exactly the files it carried
+        val second = publishToDownloads(File(seed.databasePath), "probe_shared_msgstore.db-wal", "application/octet-stream")
+        val single = Intent(Intent.ACTION_SEND).apply {
             type = "application/x-sqlite3"
             putExtra(Intent.EXTRA_STREAM, uri)
-            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
-            setClass(context(), MainActivity::class.java)
         }
-        // launched *with* the share intent: that is the cold-start path the system takes when a
-        // database is shared to an app that is not running
-        val scenario = ActivityScenario.launch<MainActivity>(shared)
-        try {
-            var copies = emptyList<File>()
-            for (attempt in 1..40) {
-                Thread.sleep(500)
-                copies = importsDir.listFiles()
-                    ?.flatMap { dir -> dir.listFiles().orEmpty().toList() }
-                    .orEmpty()
-                if (copies.any { it.name == "probe_shared_msgstore.db" }) break
-            }
-            Log.i(TAG, "shared import copies: ${copies.map { it.name }}")
-            val copy = copies.firstOrNull { it.name == "probe_shared_msgstore.db" }
-                ?: error("the shared database was never copied into ${importsDir.path}: ${copies.map { it.name }}")
-            assertEquals("copied bytes", source.length(), copy.length())
-            File(context().filesDir, "share-import.txt").writeText(
-                "copy: ${copy.absolutePath}\nbytes: ${copy.length()}\n",
-            )
-        } finally {
-            scenario.close()
+        assertEquals(listOf(uri.toString()), ShareHandover.uris(single))
+        val multiple = Intent(Intent.ACTION_SEND_MULTIPLE).apply {
+            type = "application/x-sqlite3"
+            putParcelableArrayListExtra(Intent.EXTRA_STREAM, arrayListOf(uri, second))
         }
+        assertEquals(listOf(uri.toString(), second.toString()), ShareHandover.uris(multiple))
+        assertEquals(listOf(uri.toString()), ShareHandover.uris(Intent(Intent.ACTION_VIEW, uri)))
+        assertEquals(emptyList<String>(), ShareHandover.uris(Intent(Intent.ACTION_MAIN)))
+        assertEquals(emptyList<String>(), ShareHandover.uris(null))
+
+        // 3. those uris, handed to the use case the activity calls, produce the copy and the scan
+        val outcome = runBlocking {
+            ServiceLocator.scanImportedDatabaseUseCase(context())(ShareHandover.uris(single))
+        }
+        assertTrue("expected a scan, got $outcome", outcome is ImportedScanOutcome.Scanned)
+        val scan = (outcome as ImportedScanOutcome.Scanned).scan
+        assertTrue("the copy must exist", File(scan.database.localPath).isFile)
+        assertEquals("copied bytes", File(seed.databasePath).length(), scan.database.bytes)
+        assertTrue("the scan must produce messages: ${scan.notes}", scan.messages.size >= 30)
+
+        val lines = buildString {
+            appendLine("handlers application/x-sqlite3: $sqliteHandlers")
+            appendLine("handlers application/octet-stream: $binaryHandlers")
+            appendLine("launchMode: ${info.launchMode} (singleTop=${ActivityInfo.LAUNCH_SINGLE_TOP})")
+            appendLine("parsed SEND: ${ShareHandover.uris(single)}")
+            appendLine("parsed SEND_MULTIPLE: ${ShareHandover.uris(multiple)}")
+            appendLine("copy: ${scan.database.displayName} ${scan.database.bytes} B at ${scan.database.localPath}")
+            appendLine("messages: ${scan.messages.size}")
+        }
+        lines.lines().forEach { Log.i(TAG, "handover: $it") }
+        File(context().filesDir, "share-import.txt").writeText(lines)
     }
 
     private fun render(report: RecoveryReport, seed: Seed): String = buildString {

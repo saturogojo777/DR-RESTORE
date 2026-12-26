@@ -30,6 +30,7 @@ import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
 import androidx.compose.runtime.LaunchedEffect
+import com.drrestore.app.data.import.ShareHandover
 import com.drrestore.app.domain.export.ExportResult
 import com.drrestore.app.domain.export.ShareRequest
 import com.drrestore.app.ui.export.ExportShare
@@ -47,7 +48,7 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        pendingImports.value = sharedUris(intent)
+        pendingImports.value = ShareHandover.uris(intent)
         Log.i(TAG, "onCreate intent=${intent?.action} shared=${pendingImports.value}")
         setContent {
             DrRestoreTheme {
@@ -60,23 +61,9 @@ class MainActivity : ComponentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         // a second share while the app is open: same path as the first one
-        val shared = sharedUris(intent)
+        val shared = ShareHandover.uris(intent)
         Log.i(TAG, "onNewIntent intent=${intent.action} shared=$shared")
         shared.takeIf { it.isNotEmpty() }?.let { pendingImports.value = it }
-    }
-
-    /** `ACTION_SEND`, `ACTION_SEND_MULTIPLE` and `ACTION_VIEW` all end up as a list of URIs. */
-    @Suppress("DEPRECATION")
-    private fun sharedUris(intent: Intent?): List<String> {
-        if (intent == null) return emptyList()
-        val uris: List<Uri> = when (intent.action) {
-            Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
-            Intent.ACTION_SEND_MULTIPLE ->
-                intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
-            Intent.ACTION_VIEW -> listOfNotNull(intent.data)
-            else -> emptyList()
-        }
-        return uris.map { it.toString() }
     }
 
     private companion object {
