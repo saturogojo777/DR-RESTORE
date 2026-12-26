@@ -9,6 +9,7 @@ import android.os.Build
 import android.os.Environment
 import android.util.Log
 import androidx.test.ext.junit.runners.AndroidJUnit4
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.getValue
@@ -22,6 +23,7 @@ import androidx.compose.ui.test.onFirst
 import androidx.compose.ui.test.onNodeWithText
 import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performScrollTo
+import androidx.test.uiautomator.UiDevice
 import com.drrestore.app.di.ServiceLocator
 import com.drrestore.app.ui.export.ExportShare
 import com.drrestore.app.ui.recovery.RecoveryScreen
@@ -358,10 +360,12 @@ class RecoverScanInstrumentedTest {
     }
 
     /**
-     * The share sheet is only useful if it actually opens. On a device with no app that accepts the
-     * type, `startActivity(createChooser(...))` must still show the system chooser ("no apps can
-     * perform this action") instead of throwing — so the test opens it for real and puts it away
-     * again, and checks the file behind it is still readable afterwards.
+     * The share sheet is only useful if it actually opens.
+     *
+     * `Instrumentation.startActivitySync` cannot be used here: the chooser belongs to the platform, not
+     * to the app under test, and a background process is not allowed to launch it on API 34. So the app
+     * is brought to the front first, the chooser is started from that activity — exactly as the Share
+     * button does — and the test looks at what actually came to the foreground.
      */
     @Test
     fun theShareSheetOpensForARealExport() {
@@ -372,24 +376,44 @@ class RecoverScanInstrumentedTest {
             ServiceLocator.recoveryExportRepository(context()).export(report, ExportFormat.TEXT)
         }
         val chooser = ExportShare.chooser(ShareRequest.of(result), "Share the export")
-            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-        val started = InstrumentationRegistry.getInstrumentation().startActivitySync(chooser)
+
+        // the platform must be able to resolve a chooser for this intent at all
+        val resolver = context().packageManager.resolveActivity(chooser, 0)
+        Log.i(TAG, "chooser resolver: ${resolver?.activityInfo?.packageName}/${resolver?.activityInfo?.name}")
+
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        val scenario = ActivityScenario.launch(MainActivity::class.java)
+        var shown: String? = null
         try {
-            Log.i(TAG, "chooser activity: ${started.componentName} pkg=${started.packageName}")
+            scenario.onActivity { activity -> activity.startActivity(chooser) }
+            // the chooser is a platform activity; wait for it to replace our app in the foreground
+            for (attempt in 1..25) {
+                device.waitForIdle(500)
+                shown = device.currentPackageName
+                if (shown != null && shown != context().packageName) break
+                Thread.sleep(200)
+            }
+            Log.i(TAG, "share sheet in front: $shown")
+            assertNotNull("no foreground package after starting the chooser", shown)
             assertTrue(
-                "the chooser must be a platform activity, not ours: ${started.packageName}",
-                started.packageName != context().packageName,
+                "the share sheet must be a platform surface, saw $shown",
+                shown != context().packageName,
+            )
+            val bytes = context().contentResolver.openInputStream(Uri.parse(result.uri))
+                ?.use { it.readBytes() } ?: error("the shared uri stopped resolving")
+            assertEquals("the file behind the sheet must be the export", result.bytes, bytes.size)
+            File(context().filesDir, "share-report.txt").writeText(
+                buildString {
+                    appendLine("chooser resolver: ${resolver?.activityInfo?.packageName}/${resolver?.activityInfo?.name}")
+                    appendLine("share sheet in front: $shown")
+                    appendLine("uri: ${result.uri}")
+                    appendLine("bytes still readable: ${bytes.size}")
+                },
             )
         } finally {
-            started.finish()
+            device.pressBack()
+            scenario.close()
         }
-        // the uri the chooser was handed is still readable: granting it did not move anything
-        val bytes = context().contentResolver.openInputStream(Uri.parse(result.uri))?.use { it.readBytes() }
-            ?: error("the shared uri stopped resolving after the chooser opened")
-        assertEquals(result.bytes, bytes.size)
-        File(context().filesDir, "share-report.txt").writeText(
-            "chooser: ${started.componentName}\nuri: ${result.uri}\nbytes: ${bytes.size}\n",
-        )
     }
 
     /**
