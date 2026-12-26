@@ -4,6 +4,7 @@ import android.content.Context
 import android.os.Build
 import com.drrestore.app.data.carve.ImageRecoveryRepositoryImpl
 import com.drrestore.app.data.export.RecoveryExportRepositoryImpl
+import com.drrestore.app.data.import.DatabaseImportRepositoryImpl
 import com.drrestore.app.data.permission.StorageAccessChecker
 import com.drrestore.app.data.recovery.ProbeReportStore
 import com.drrestore.app.data.sqlite.DatabaseRecoveryRepositoryImpl
@@ -13,6 +14,7 @@ import com.drrestore.app.data.scan.FilesystemTrashScanner
 import com.drrestore.app.data.scan.MediaStoreTrashQuery
 import com.drrestore.app.data.scan.TrashProbeRepositoryImpl
 import com.drrestore.app.data.scan.VolumeEnumerator
+import com.drrestore.app.domain.repository.DatabaseImportRepository
 import com.drrestore.app.domain.repository.DatabaseRecoveryRepository
 import com.drrestore.app.domain.repository.FileRecoveryRepository
 import com.drrestore.app.domain.repository.ImageRecoveryRepository
@@ -24,6 +26,7 @@ import com.drrestore.app.domain.repository.TrashProbeRepository
 import com.drrestore.app.domain.usecase.ExportProbeReportUseCase
 import com.drrestore.app.domain.usecase.RunPhase1ProbeUseCase
 import com.drrestore.app.domain.usecase.RunRecoveryScanUseCase
+import com.drrestore.app.domain.usecase.ScanImportedDatabaseUseCase
 
 /**
  * Manual DI for Phase 1 (no Hilt yet — one screen, three collaborators).
@@ -82,6 +85,17 @@ object ServiceLocator {
     /** Phase 5: writes the report to Downloads (API 29+) or the app's export directory. */
     fun recoveryExportRepository(context: Context): RecoveryExportRepository =
         RecoveryExportRepositoryImpl(context.applicationContext)
+
+    /** Phase 7: copies a database the user hands over into app storage (the only other write path). */
+    fun databaseImportRepository(context: Context): DatabaseImportRepository =
+        DatabaseImportRepositoryImpl(context.applicationContext)
+
+    /** Phase 7: the Phase 2 engine, pointed at a copy the user supplied instead of at this phone. */
+    fun scanImportedDatabaseUseCase(context: Context): ScanImportedDatabaseUseCase =
+        ScanImportedDatabaseUseCase(
+            importRepository = databaseImportRepository(context),
+            sqliteRecovery = sqliteRecoveryRepository(),
+        )
 
     fun runRecoveryScanUseCase(context: Context): RunRecoveryScanUseCase {
         val appContext = context.applicationContext

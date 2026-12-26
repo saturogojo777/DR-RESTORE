@@ -8,9 +8,11 @@ import androidx.lifecycle.viewmodel.initializer
 import androidx.lifecycle.viewmodel.viewModelFactory
 import com.drrestore.app.di.ServiceLocator
 import com.drrestore.app.domain.export.ExportFormat
+import com.drrestore.app.domain.import.ImportedScanOutcome
 import com.drrestore.app.domain.repository.RecoveryExportRepository
 import com.drrestore.app.domain.repository.PermissionRepository
 import com.drrestore.app.domain.usecase.RunRecoveryScanUseCase
+import com.drrestore.app.domain.usecase.ScanImportedDatabaseUseCase
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -21,6 +23,7 @@ class RecoveryViewModel(
     private val runRecoveryScan: RunRecoveryScanUseCase,
     private val permissionRepository: PermissionRepository,
     private val exportRepository: RecoveryExportRepository,
+    private val scanImportedDatabase: ScanImportedDatabaseUseCase,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(RecoveryUiState(access = permissionRepository.currentAccess()))
@@ -72,6 +75,31 @@ class RecoveryViewModel(
         }
     }
 
+    /**
+     * Scans a database copy the user picked or shared into the app.
+     *
+     * Kept separate from [state].report on purpose: the copy is somebody's snapshot, and a result
+     * derived from it must never be presented as something this phone's storage contains.
+     */
+    fun importDatabase(uris: List<String>) {
+        if (uris.isEmpty() || _state.value.importing) return
+        _state.update { it.copy(importing = true, importError = null) }
+        viewModelScope.launch {
+            when (val outcome = runCatching { scanImportedDatabase(uris) }.getOrElse { throwable ->
+                ImportedScanOutcome.Rejected(throwable.message ?: throwable.javaClass.simpleName)
+            }) {
+                is ImportedScanOutcome.Scanned ->
+                    _state.update { it.copy(importing = false, imported = outcome.scan, importError = null) }
+                is ImportedScanOutcome.Rejected ->
+                    _state.update { it.copy(importing = false, importError = outcome.reason) }
+            }
+        }
+    }
+
+    fun clearImport() {
+        _state.update { it.copy(imported = null, importError = null, importing = false) }
+    }
+
     companion object {
         fun factory(context: Context): ViewModelProvider.Factory {
             val appContext = context.applicationContext
@@ -81,6 +109,7 @@ class RecoveryViewModel(
                         runRecoveryScan = ServiceLocator.runRecoveryScanUseCase(appContext),
                         permissionRepository = ServiceLocator.permissionRepository(appContext),
                         exportRepository = ServiceLocator.recoveryExportRepository(appContext),
+                        scanImportedDatabase = ServiceLocator.scanImportedDatabaseUseCase(appContext),
                     )
                 }
             }

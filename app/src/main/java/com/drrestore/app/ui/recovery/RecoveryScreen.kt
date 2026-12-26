@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.unit.dp
 import com.drrestore.app.domain.export.ExportFormat
 import com.drrestore.app.domain.export.ExportResult
+import com.drrestore.app.domain.import.ImportedScanResult
 import com.drrestore.app.domain.messages.MessageThreads
 import com.drrestore.app.domain.model.CarvedImageRef
 import com.drrestore.app.domain.model.DatabaseRecovery
@@ -36,6 +37,7 @@ import com.drrestore.app.domain.model.ImageEvidence
 import com.drrestore.app.domain.model.RecoveredFile
 import com.drrestore.app.domain.model.RecoveryReport
 import com.drrestore.app.domain.model.RecoverySource
+import com.drrestore.app.ui.format.MessageTime
 
 /**
  * One screen for the Phase 2 and Phase 3 pipelines. Files, carved images, messages and database rows
@@ -50,6 +52,8 @@ fun RecoveryScreen(
     onRunScan: () -> Unit,
     onExport: (ExportFormat) -> Unit = {},
     onShare: (ExportResult) -> Unit = {},
+    onPickDatabase: () -> Unit = {},
+    onClearImport: () -> Unit = {},
 ) {
     Surface(modifier = Modifier.fillMaxSize()) {
         Column(
@@ -98,10 +102,110 @@ fun RecoveryScreen(
                 }
             }
 
+            ImportCard(state = state, onPickDatabase = onPickDatabase, onClearImport = onClearImport)
+
             state.report?.let { report ->
                 ExportCard(state = state, onExport = onExport, onShare = onShare)
                 ReportBody(report)
             }
+        }
+    }
+}
+
+/**
+ * The opposite direction: a database the user hands over.
+ *
+ * This exists because the honest answer to "my messages are on a phone I no longer have" is a copy
+ * someone made — a `msgstore.db` from a backup, a `.db` pulled with a file manager. The card says what
+ * happens to the file (copied into the app, scanned as bytes, newest three kept) before the picker
+ * opens, and the result is labelled as a copy so it is never mistaken for this phone's own storage.
+ */
+@Composable
+private fun ImportCard(
+    state: RecoveryUiState,
+    onPickDatabase: () -> Unit,
+    onClearImport: () -> Unit,
+) {
+    var expanded by remember { mutableStateOf(setOf<String>()) }
+    Card(modifier = Modifier.fillMaxWidth()) {
+        Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+            Text("Scan a database copy", style = MaterialTheme.typography.titleSmall)
+            Text(
+                "Pick a msgstore.db, or a database another backup tool produced, and scan it here. The file " +
+                    "is copied into this app and read as bytes; the newest three copies are kept and older " +
+                    "ones deleted. Nothing is uploaded and the original is not touched.",
+                style = MaterialTheme.typography.bodySmall,
+            )
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
+                OutlinedButton(onClick = onPickDatabase, enabled = !state.importing) {
+                    Text("Choose a file…")
+                }
+                if (state.importing) {
+                    CircularProgressIndicator(modifier = Modifier.size(16.dp), strokeWidth = 2.dp)
+                    Text("copying and scanning…", style = MaterialTheme.typography.bodySmall)
+                }
+                if (state.imported != null || state.importError != null) {
+                    OutlinedButton(onClick = onClearImport) { Text("Clear") }
+                }
+            }
+            state.importError?.let { error ->
+                Text(
+                    "import failed: $error",
+                    color = MaterialTheme.colorScheme.error,
+                    style = MaterialTheme.typography.bodySmall,
+                )
+            }
+            state.imported?.let { scan ->
+                ImportedScanBody(
+                    scan = scan,
+                    expanded = expanded,
+                    onToggle = { key -> expanded = if (key in expanded) expanded - key else expanded + key },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun ImportedScanBody(
+    scan: ImportedScanResult,
+    expanded: Set<String>,
+    onToggle: (String) -> Unit,
+) {
+    val result = scan.result
+    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+        HorizontalDivider()
+        Text("copy: ${scan.database.displayName}", style = MaterialTheme.typography.bodySmall)
+        Text(
+            "${scan.database.bytes} B · sha256 ${scan.database.sha256.take(16)}… · " +
+                "imported ${MessageTime.formatDay(scan.database.importedAtEpochMs)}",
+            style = MaterialTheme.typography.labelSmall,
+            fontFamily = FontFamily.Monospace,
+        )
+        Text(
+            "page_size=${result.pageSize} pages=${result.pageCount} tables=${result.tablesFound.size} " +
+                "live_rows=${result.liveRowCount} recovered_rows=${result.records.size} " +
+                "wal=${result.walValidFrames}/${result.walFrames} journal=${result.journalValidPages}",
+            style = MaterialTheme.typography.bodySmall,
+        )
+        if (result.acceptedBySource.isNotEmpty()) {
+            Text(
+                "by source: " + result.acceptedBySource.entries.joinToString(", ") { (source, count) ->
+                    "${source.label()}=$count"
+                },
+                style = MaterialTheme.typography.bodySmall,
+            )
+        }
+        if (scan.messages.isNotEmpty()) {
+            val threads = MessageThreads.group(scan.messages)
+            Text(
+                "${scan.messages.size} message(s) in ${threads.size} chat(s)",
+                style = MaterialTheme.typography.titleSmall,
+            )
+            MessageBrowser(threads = threads, expanded = expanded, onToggle = onToggle)
+        }
+        scan.notes.forEach { note ->
+            Text("· $note", style = MaterialTheme.typography.bodySmall)
         }
     }
 }

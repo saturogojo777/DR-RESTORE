@@ -28,6 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.compose.runtime.LaunchedEffect
 import com.drrestore.app.domain.export.ExportResult
 import com.drrestore.app.domain.export.ShareRequest
 import com.drrestore.app.ui.export.ExportShare
@@ -36,21 +37,58 @@ import com.drrestore.app.ui.probe.ProbeViewModel
 import com.drrestore.app.ui.recovery.RecoveryScreen
 import com.drrestore.app.ui.recovery.RecoveryViewModel
 import com.drrestore.app.ui.theme.DrRestoreTheme
+import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : ComponentActivity() {
+
+    /** Files handed over by another app, waiting for the Recover screen to pick them up. */
+    private val pendingImports = MutableStateFlow<List<String>>(emptyList())
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        pendingImports.value = sharedUris(intent)
         setContent {
             DrRestoreTheme {
-                AppRoot()
+                AppRoot(pendingImports = pendingImports, onImportsConsumed = { pendingImports.value = emptyList() })
             }
         }
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        setIntent(intent)
+        // a second share while the app is open: same path as the first one
+        sharedUris(intent).takeIf { it.isNotEmpty() }?.let { pendingImports.value = it }
+    }
+
+    /** `ACTION_SEND`, `ACTION_SEND_MULTIPLE` and `ACTION_VIEW` all end up as a list of URIs. */
+    @Suppress("DEPRECATION")
+    private fun sharedUris(intent: Intent?): List<String> {
+        if (intent == null) return emptyList()
+        val uris: List<Uri> = when (intent.action) {
+            Intent.ACTION_SEND -> listOfNotNull(intent.getParcelableExtra<Uri>(Intent.EXTRA_STREAM))
+            Intent.ACTION_SEND_MULTIPLE ->
+                intent.getParcelableArrayListExtra<Uri>(Intent.EXTRA_STREAM).orEmpty()
+            Intent.ACTION_VIEW -> listOfNotNull(intent.data)
+            else -> emptyList()
+        }
+        return uris.map { it.toString() }
     }
 }
 
 @Composable
-private fun AppRoot() {
+private fun AppRoot(
+    pendingImports: MutableStateFlow<List<String>>,
+    onImportsConsumed: () -> Unit,
+) {
     var tab by rememberSaveable { mutableIntStateOf(0) }
+    val incoming by pendingImports.collectAsStateWithLifecycle()
+
+    // a shared database must not land on the Probe tab where nobody would see the result
+    LaunchedEffect(incoming) {
+        if (incoming.isNotEmpty()) tab = 1
+    }
+
     Column(modifier = Modifier.fillMaxSize()) {
         TabRow(selectedTabIndex = tab) {
             Tab(selected = tab == 0, onClick = { tab = 0 }, text = { Text("Probe (Phase 1)") })
@@ -58,18 +96,35 @@ private fun AppRoot() {
         }
         when (tab) {
             0 -> ProbeRoute()
-            else -> RecoveryRoute()
+            else -> RecoveryRoute(incoming = incoming, onImportsConsumed = onImportsConsumed)
         }
     }
 }
 
 @Composable
-private fun RecoveryRoute() {
+private fun RecoveryRoute(
+    incoming: List<String>,
+    onImportsConsumed: () -> Unit,
+) {
     val context = LocalContext.current
     val viewModel: RecoveryViewModel = viewModel(factory = RecoveryViewModel.factory(context))
     val state by viewModel.state.collectAsStateWithLifecycle()
 
     LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { viewModel.refreshAccess() }
+
+    val pickDatabase = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.OpenMultipleDocuments(),
+    ) { uris ->
+        if (uris.isNotEmpty()) viewModel.importDatabase(uris.map { it.toString() })
+    }
+
+    // consume the hand-over exactly once, so a recomposition cannot import the same file twice
+    LaunchedEffect(incoming) {
+        if (incoming.isNotEmpty()) {
+            onImportsConsumed()
+            viewModel.importDatabase(incoming)
+        }
+    }
 
     RecoveryScreen(
         state = state,
@@ -78,6 +133,8 @@ private fun RecoveryRoute() {
         onRunScan = viewModel::runScan,
         onExport = viewModel::export,
         onShare = { result -> shareExportFile(context, result) },
+        onPickDatabase = { pickDatabase.launch(arrayOf("*/*")) },
+        onClearImport = viewModel::clearImport,
     )
 }
 

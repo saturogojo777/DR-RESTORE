@@ -26,13 +26,41 @@
         android:supportsRtl="true"
         android:theme="@style/Theme.DRRestore">
 
+        <!-- singleTop so a database shared into a running app arrives through onNewIntent instead of
+             starting a second copy of the screen. -->
         <activity
             android:name=".MainActivity"
             android:exported="true"
-            android:label="@string/app_name">
+            android:label="@string/app_name"
+            android:launchMode="singleTop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
+            </intent-filter>
+
+            <!-- Phase 7: a database copy shared into the app. Only SQLite / generic binary types are
+                 offered, and the file itself is checked for the SQLite header before it is scanned, so
+                 a wrong share is refused with a message rather than scanned as noise. -->
+            <intent-filter>
+                <action android:name="android.intent.action.SEND" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-sqlite3" />
+                <data android:mimeType="application/vnd.sqlite3" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.SEND_MULTIPLE" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:mimeType="application/x-sqlite3" />
+                <data android:mimeType="application/vnd.sqlite3" />
+                <data android:mimeType="application/octet-stream" />
+            </intent-filter>
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <data android:scheme="content" android:mimeType="application/x-sqlite3" />
+                <data android:scheme="content" android:mimeType="application/vnd.sqlite3" />
+                <data android:scheme="file" android:mimeType="application/x-sqlite3" />
             </intent-filter>
         </activity>
 

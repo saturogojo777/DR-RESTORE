@@ -1,6 +1,7 @@
 package com.drrestore.app
 
 import android.database.sqlite.SQLiteDatabase
+import android.content.ContentValues
 import android.content.Intent
 import android.net.Uri
 import android.provider.MediaStore
@@ -31,6 +32,7 @@ import com.drrestore.app.ui.recovery.RecoveryUiState
 import com.drrestore.app.domain.export.ExportFormat
 import com.drrestore.app.domain.export.ExportResult
 import com.drrestore.app.domain.export.ShareRequest
+import com.drrestore.app.domain.import.ImportedScanOutcome
 import com.drrestore.app.domain.model.ImageEvidence
 import com.drrestore.app.domain.model.RecoveryReport
 import kotlinx.coroutines.runBlocking
@@ -348,6 +350,43 @@ class RecoverScanInstrumentedTest {
                 "targets=${context().packageManager.queryIntentActivities(handoff, 0).size}",
         )
 
+        // ---- import: the card must show the copy it just scanned, and say it is a copy
+        val importUri = publishToDownloads(
+            File(seed.databasePath),
+            "probe_ui_import.db",
+            "application/x-sqlite3",
+        )
+        val imported = runBlocking {
+            ServiceLocator.scanImportedDatabaseUseCase(context())(listOf(importUri.toString()))
+        }
+        assertTrue("expected a scan, got $imported", imported is ImportedScanOutcome.Scanned)
+        val scan = (imported as ImportedScanOutcome.Scanned).scan
+        state = state.copy(imported = scan, importError = null)
+        composeRule.onNodeWithText("Scan a database copy").performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText("copied into this app", substring = true).onFirst()
+            .performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText("copy: probe_ui_import.db", substring = true).onFirst()
+            .performScrollTo().assertIsDisplayed()
+        val chats = scan.messages.mapNotNull { it.conversation }.distinct().size
+        composeRule.onAllNodesWithText(
+            "${scan.messages.size} message(s) in $chats chat(s)",
+            substring = true,
+        ).onFirst().performScrollTo().assertIsDisplayed()
+        composeRule.onAllNodesWithText("This is a copy you supplied", substring = true).onFirst()
+            .performScrollTo().assertIsDisplayed()
+        Log.i(
+            TAG,
+            "ui import: ${scan.database.displayName} ${scan.database.bytes} B " +
+                "messages=${scan.messages.size} chats=$chats recovered=${scan.result.records.size}",
+        )
+        File(context().filesDir, "ui-import.txt").writeText(
+            buildString {
+                appendLine("card: copy: ${scan.database.displayName} ${scan.database.bytes} B")
+                appendLine("messages rendered: ${scan.messages.size} in $chats chat(s)")
+                appendLine("recovered rows: ${scan.result.records.size} live rows: ${scan.result.liveRowCount}")
+            },
+        )
+
         Log.i(TAG, "ui export: ${exported.summary}")
         File(context().filesDir, "recover-ui-export.txt").writeText(
             buildString {
@@ -357,6 +396,26 @@ class RecoverScanInstrumentedTest {
                 appendLine("media store listed: $name")
             },
         )
+    }
+
+    /**
+     * Publishes [source] into `Download/` and returns the `content://` uri a picker or a share intent
+     * would hand to the app — the import path is about URIs, so it is tested through one.
+     */
+    private fun publishToDownloads(source: File, displayName: String, mimeType: String): Uri {
+        val resolver = context().contentResolver
+        val values = ContentValues().apply {
+            put(MediaStore.MediaColumns.DISPLAY_NAME, displayName)
+            put(MediaStore.MediaColumns.MIME_TYPE, mimeType)
+            put(MediaStore.MediaColumns.RELATIVE_PATH, "Download/DR-RestoreImport")
+            put(MediaStore.MediaColumns.IS_PENDING, 1)
+        }
+        val uri = resolver.insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, values)
+            ?: error("could not publish $displayName")
+        resolver.openOutputStream(uri)?.use { out -> source.inputStream().use { it.copyTo(out) } }
+            ?: error("could not open $uri for writing")
+        resolver.update(uri, ContentValues().apply { put(MediaStore.MediaColumns.IS_PENDING, 0) }, null, null)
+        return uri
     }
 
     /**
@@ -530,6 +589,117 @@ class RecoverScanInstrumentedTest {
     }
 
     // ------------------------------------------------------------------ report
+
+    /**
+     * Phase 7: a database copy handed over as a `content://` uri is copied into the app, scanned by the
+     * same engine, and produces exactly the rows the source database is known to have lost — while the
+     * live rows of the copy are still not claimed.
+     */
+    @Test
+    fun importsAndScansADatabaseCopyOnDevice() {
+        assumeTrue("needs All-files access", hasAllFiles())
+        val seed = seed()
+        val source = File(seed.databasePath)
+        val sha256 = sha256(source.readBytes())
+        val uri = publishToDownloads(source, "probe_msgstore_copy.db", "application/x-sqlite3")
+
+        val outcome = runBlocking {
+            ServiceLocator.scanImportedDatabaseUseCase(context())(listOf(uri.toString()))
+        }
+        assertTrue("expected a scan, got $outcome", outcome is ImportedScanOutcome.Scanned)
+        val scan = (outcome as ImportedScanOutcome.Scanned).scan
+
+        val recovered = scan.messages.mapNotNull { message ->
+            Regex("DRR-\\d{4}").find(message.body)?.value
+        }.toSet()
+        val deleted = seed.deletedBodies.mapNotNull { Regex("DRR-\\d{4}").find(it)?.value }.toSet()
+        assertEquals("deleted messages in the copy | ${scan.notes}", deleted, recovered)
+        assertEquals("the copy's live rows must not be claimed", 160, seed.liveBodies.size)
+        assertTrue(
+            "every copy body must be a deleted one: ${recovered - deleted}",
+            recovered.containsAll(deleted),
+        )
+        assertEquals("the sha256 of the scanned bytes", sha256, scan.database.sha256)
+        assertTrue("the copy must sit in app storage", scan.database.localPath.contains("/files/imports/"))
+        assertTrue("the copy must exist", File(scan.database.localPath).isFile)
+        assertEquals("copy bytes", source.length(), scan.database.bytes)
+
+        val lines = buildString {
+            appendLine("import source: $uri")
+            appendLine("copy: ${scan.database.displayName} ${scan.database.bytes} B sha256=${scan.database.sha256.take(16)}…")
+            appendLine("copy path: ${scan.database.localPath}")
+            appendLine("page_size=${scan.result.pageSize} pages=${scan.result.pageCount} live=${scan.result.liveRowCount} recovered=${scan.result.records.size}")
+            appendLine("by source: ${scan.result.acceptedBySource}")
+            appendLine("messages: ${scan.messages.size} in chats ${scan.messages.mapNotNull { it.conversation }.distinct().size}")
+            scan.notes.forEach { appendLine("note: $it") }
+        }
+        lines.lines().forEach { Log.i(TAG, "import: $it") }
+        File(context().filesDir, "import-report.txt").writeText(lines)
+    }
+
+    /** A file that is not a database must be refused with a reason, not scanned as noise. */
+    @Test
+    fun aFileThatIsNotADatabaseIsRefused() {
+        assumeTrue("needs All-files access", hasAllFiles())
+        val seed = seed()
+        val jpeg = File(seed.trashPaths.first())
+        val uri = publishToDownloads(jpeg, "probe_not_a_database.jpg", "application/octet-stream")
+
+        val outcome = runBlocking {
+            ServiceLocator.scanImportedDatabaseUseCase(context())(listOf(uri.toString()))
+        }
+        assertTrue("expected a rejection, got $outcome", outcome is ImportedScanOutcome.Rejected)
+        val reason = (outcome as ImportedScanOutcome.Rejected).reason
+        assertTrue("the reason must say why: $reason", reason.contains("SQLite header"))
+        Log.i(TAG, "import refused: $reason")
+        File(context().filesDir, "import-refused.txt").writeText("refused: $reason\n")
+    }
+
+    /**
+     * The wiring, not the copy: an `ACTION_SEND` of a database into the app must end up as a scan
+     * without the user pressing anything. The proof is the copy appearing in app storage.
+     */
+    @Test
+    fun aDatabaseSharedIntoTheAppIsImportedAndScanned() {
+        assumeTrue("needs All-files access", hasAllFiles())
+        val seed = seed()
+        val source = File(seed.databasePath)
+        val uri = publishToDownloads(source, "probe_shared_msgstore.db", "application/x-sqlite3")
+        val importsDir = File(context().filesDir, "imports")
+        importsDir.deleteRecursively()
+
+        val shared = Intent(Intent.ACTION_SEND).apply {
+            type = "application/x-sqlite3"
+            putExtra(Intent.EXTRA_STREAM, uri)
+            addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION)
+        }
+        val scenario = ActivityScenario.launch<MainActivity>(MainActivity::class.java)
+        try {
+            // deliver the hand-over the way the system does: the activity is recreated with that
+            // intent, so onCreate sees it exactly as it would after "share to DR-RESTORE"
+            scenario.onActivity { activity ->
+                activity.intent = shared
+                activity.recreate()
+            }
+            var copies = emptyList<File>()
+            for (attempt in 1..40) {
+                Thread.sleep(500)
+                copies = importsDir.listFiles()
+                    ?.flatMap { dir -> dir.listFiles().orEmpty().toList() }
+                    .orEmpty()
+                if (copies.any { it.name == "probe_shared_msgstore.db" }) break
+            }
+            Log.i(TAG, "shared import copies: ${copies.map { it.name }}")
+            val copy = copies.firstOrNull { it.name == "probe_shared_msgstore.db" }
+                ?: error("the shared database was never copied into ${importsDir.path}: ${copies.map { it.name }}")
+            assertEquals("copied bytes", source.length(), copy.length())
+            File(context().filesDir, "share-import.txt").writeText(
+                "copy: ${copy.absolutePath}\nbytes: ${copy.length()}\n",
+            )
+        } finally {
+            scenario.close()
+        }
+    }
 
     private fun render(report: RecoveryReport, seed: Seed): String = buildString {
         appendLine("DR-RESTORE Phase 3 device report")

@@ -139,6 +139,10 @@ jobs:
           adb exec-out run-as com.drrestore.app cat files/recover-report.txt > /tmp/recover-phase3.txt 2>/dev/null || true
           adb exec-out run-as com.drrestore.app cat files/export-report.txt > /tmp/export-phase3.txt 2>/dev/null || true
           adb exec-out run-as com.drrestore.app cat files/share-report.txt > /tmp/share-phase3.txt 2>/dev/null || true
+          adb exec-out run-as com.drrestore.app cat files/import-report.txt > /tmp/import-phase3.txt 2>/dev/null || true
+          adb exec-out run-as com.drrestore.app cat files/import-refused.txt > /tmp/import-refused-phase3.txt 2>/dev/null || true
+          adb exec-out run-as com.drrestore.app cat files/share-import.txt > /tmp/share-import-phase3.txt 2>/dev/null || true
+          adb exec-out run-as com.drrestore.app cat files/ui-import.txt > /tmp/ui-import-phase3.txt 2>/dev/null || true
           echo "---- phase3 recover report bytes: $(wc -c < /tmp/recover-phase3.txt 2>/dev/null) ----" | tee -a "$LOG"
 
           echo "== pulling report ==" | tee -a "$LOG"
@@ -181,6 +185,22 @@ jobs:
             echo "### share check (files/share-report.txt)"
             echo '```'
             cat /tmp/share-phase3.txt 2>/dev/null || echo "(no share report)"
+            echo '```'
+            echo "### import check (files/import-report.txt)"
+            echo '```'
+            cat /tmp/import-phase3.txt 2>/dev/null || echo "(no import report)"
+            echo '```'
+            echo "### import refused (files/import-refused.txt)"
+            echo '```'
+            cat /tmp/import-refused-phase3.txt 2>/dev/null || echo "(no refusal report)"
+            echo '```'
+            echo "### shared import (files/share-import.txt)"
+            echo '```'
+            cat /tmp/share-import-phase3.txt 2>/dev/null || echo "(no shared import report)"
+            echo '```'
+            echo "### ui import (files/ui-import.txt)"
+            echo '```'
+            cat /tmp/ui-import-phase3.txt 2>/dev/null || echo "(no ui import report)"
             echo '```'
             echo "### logcat"
             echo '```'
