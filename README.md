@@ -163,9 +163,12 @@ primary, and a mint/amber/lime trio that is the only colour allowed to mean some
 - **Type and space**: a display/title/body/label scale, monospace for every identifier (hashes, jids,
   epochs, `page_size`), 22 dp cards and a 30 dp hero.
 
-Measured: build run [52054893166](https://github.com/saturogojo777/DR-RESTORE/actions/runs/52054893166)
+Measured: build run [52060214675](https://github.com/saturogojo777/DR-RESTORE/actions/runs/52060214675)
 — 109 unit tests / 0 failed, debug and androidTest APKs built, APK published as
-[`v0.9.0-phase8`](https://github.com/saturogojo777/DR-RESTORE/releases/tag/v0.9.0-phase8). Device
+[`v0.9.0-phase8-ui`](https://github.com/saturogojo777/DR-RESTORE/releases/tag/v0.9.0-phase8-ui)
+(10,698,853 B, sha256 `ff01eb60…`); emulator run
+[52060219911](https://github.com/saturogojo777/DR-RESTORE/actions/runs/52060219911) ran 10 device tests
+with 0 failed and took the screenshots in [`docs/ui/`](docs/ui/). Device
 evidence, screenshots taken on the emulator and the list of things this phase does **not** prove are in
 [`PHASE8_NOTES.md`](PHASE8_NOTES.md).
 
