@@ -28,10 +28,11 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.drrestore.app.domain.model.MessagePlatform
-import com.drrestore.app.domain.model.MessageThread
-import com.drrestore.app.domain.model.RecoveredMessage
-import com.drrestore.app.domain.repository.MessageThreads
+import com.drrestore.app.domain.messages.MessagePlatform
+import com.drrestore.app.domain.messages.MessageThread
+import com.drrestore.app.domain.messages.MessageThreads
+import com.drrestore.app.domain.messages.RecoveredMessage
+import androidx.compose.ui.unit.IntSize
 import com.drrestore.app.ui.components.MonoText
 import com.drrestore.app.ui.components.PillTone
 import com.drrestore.app.ui.components.StatusPill
@@ -73,8 +74,8 @@ internal fun MessageBrowser(
             ThreadHeader(thread, isOpen) { onToggle(thread.key) }
             AnimatedVisibility(
                 visible = isOpen,
-                enter = expandVertically(DrMotion.spatial()) + fadeIn(DrMotion.effectsShort()),
-                exit = shrinkVertically(DrMotion.spatial()) + fadeOut(DrMotion.effectsShort()),
+                enter = expandVertically(DrMotion.spatial<IntSize>()) + fadeIn(DrMotion.effectsShort<Float>()),
+                exit = shrinkVertically(DrMotion.spatial<IntSize>()) + fadeOut(DrMotion.effectsShort<Float>()),
             ) {
                 Column(
                     modifier = Modifier

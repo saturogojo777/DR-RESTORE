@@ -144,6 +144,12 @@ jobs:
           adb exec-out run-as com.drrestore.app cat files/share-import.txt > /tmp/share-import-phase3.txt 2>/dev/null || true
           adb exec-out run-as com.drrestore.app cat files/ui-import.txt > /tmp/ui-import-phase3.txt 2>/dev/null || true
           echo "---- phase3 recover report bytes: $(wc -c < /tmp/recover-phase3.txt 2>/dev/null) ----" | tee -a "$LOG"
+          echo "== run D: the shell (wordmark, tabs, both pages) + screenshots ==" | tee -a "$LOG"
+          capture com.drrestore.app.ShellUiTest shell
+          for shot in ui-probe ui-recover ui-report ui-export; do
+            adb exec-out run-as com.drrestore.app cat "files/$shot.png" > "/tmp/$shot.png" 2>/dev/null || true
+            echo "---- $shot.png bytes: $(wc -c < "/tmp/$shot.png" 2>/dev/null) ----" | tee -a "$LOG"
+          done
 
           echo "== pulling report ==" | tee -a "$LOG"
           adb exec-out run-as com.drrestore.app cat files/probe-report.txt > /tmp/probe-report.txt 2>/dev/null || true
@@ -206,6 +212,10 @@ jobs:
             echo '```'
             grep -E "DRRestoreProbe|DRRestoreImport|TestRunner" /tmp/logcat-phase3.txt 2>/dev/null | tail -200 || echo "(no logcat)"
             echo '```'
+            echo "## Screenshots"
+            echo
+            ls -l /tmp/ui-*.png 2>/dev/null || echo "(no screenshots)"
+            echo
             echo "## Instrumented tests that reported failures"
             echo
             echo '```'
@@ -219,7 +229,18 @@ jobs:
           wc -c ci/emulator-probe.log
           git config user.name "ci-bot"
           git config user.email "ci@users.noreply.github.com"
-          git add ci/emulator-probe.log
+          mkdir -p docs/ui
+          for shot in ui-probe ui-recover ui-report ui-export; do
+            if [ -s "/tmp/$shot.png" ] && [ "$(wc -c < "/tmp/$shot.png")" -gt 2000 ]; then
+              cp "/tmp/$shot.png" "docs/ui/$shot.png"
+              echo "kept docs/ui/$shot.png ($(wc -c < "/tmp/$shot.png") B)" | tee -a "$LOG"
+            else
+              echo "no usable screenshot for $shot" | tee -a "$LOG"
+            fi
+          done
+          echo "### Screenshots pulled from the device" >> ci/emulator-probe.log
+          ls -l docs/ui 2>/dev/null >> ci/emulator-probe.log
+          git add ci/emulator-probe.log docs/ui
           if git diff --cached --quiet; then echo "no change"; exit 0; fi
           git commit -m "ci: emulator probe output [ci skip]"
           git pull --rebase --autostash origin "${GITHUB_REF_NAME}" || true

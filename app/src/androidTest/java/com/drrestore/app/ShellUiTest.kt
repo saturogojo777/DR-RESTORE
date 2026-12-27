@@ -29,11 +29,13 @@ class ShellUiTest {
 
         // the app opens on the probe tab
         composeRule.onNodeWithText("What this phone allows").assertIsDisplayed()
+        captureScreen(composeRule, "ui-probe")
 
         composeRule.onNodeWithText("Recover").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("All-files settings").assertIsDisplayed()
         composeRule.onNodeWithText("Run scan").assertIsDisplayed()
+        captureScreen(composeRule, "ui-recover")
 
         composeRule.onNodeWithText("Probe").performClick()
         composeRule.waitForIdle()

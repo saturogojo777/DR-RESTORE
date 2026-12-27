@@ -302,6 +302,7 @@ class RecoverScanInstrumentedTest {
             .performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("@s.whatsapp.net", substring = true).onFirst()
             .performScrollTo().assertIsDisplayed()
+        captureScreen(composeRule, "ui-report")
         // The browser opens collapsed on purpose. "DRR-" alone is not a usable signal: the raw row
         // list in the Databases section also shows bodies. A browser row is the only place that
         // renders a timestamp next to the table and source, so that is what is counted.
@@ -325,6 +326,7 @@ class RecoverScanInstrumentedTest {
             .performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText("Download/DR-Restore/dr-restore-", substring = true).onFirst()
             .performScrollTo().assertIsDisplayed()
+        captureScreen(composeRule, "ui-export")
         // and the file really is where the card says it is
         val exported = state.lastExport ?: error("no export result in state")
         val name = exported.displayPath.substringAfterLast('/')

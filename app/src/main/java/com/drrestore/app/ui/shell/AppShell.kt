@@ -1,7 +1,7 @@
 package com.drrestore.app.ui.shell
 
 import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.animateColorAsState
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
@@ -155,10 +155,10 @@ fun DrRestoreShell(
             }
         }
 
-        val animationSpec = if (reduceMotion) tween(0) else tween(240)
+        val crossfadeSpec = if (reduceMotion) tween<Float>(0) else tween<Float>(240)
         Crossfade(
             targetState = selectedIndex,
-            animationSpec = animationSpec,
+            animationSpec = crossfadeSpec,
             label = "tab-content",
             modifier = Modifier.weight(1f),
         ) { tab ->

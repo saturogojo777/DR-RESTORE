@@ -1,7 +1,7 @@
 package com.drrestore.app.ui.theme
 
 import android.provider.Settings
-import androidx.compose.animation.core.AnimationSpec
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -24,18 +24,18 @@ import androidx.compose.ui.platform.LocalContext
 object DrMotion {
 
     /** Move something: may bounce a little. */
-    fun <T> spatial(): AnimationSpec<T> = spring(
+    fun <T> spatial(): FiniteAnimationSpec<T> = spring(
         dampingRatio = 0.8f,
         stiffness = Spring.StiffnessMediumLow,
     )
 
     /** Small things — a chip's scale, a chevron's rotation. */
-    fun <T> spatialFast(): AnimationSpec<T> = spring(dampingRatio = 0.6f, stiffness = 900f)
+    fun <T> spatialFast(): FiniteAnimationSpec<T> = spring(dampingRatio = 0.6f, stiffness = 900f)
 
     /** Colour, alpha, elevation: critically damped, never bounces. */
-    fun <T> effects(): AnimationSpec<T> = tween(durationMillis = 220, easing = FastOutSlowInEasing)
+    fun <T> effects(): FiniteAnimationSpec<T> = tween(durationMillis = 220, easing = FastOutSlowInEasing)
 
-    fun <T> effectsShort(): AnimationSpec<T> = tween(durationMillis = 140, easing = FastOutSlowInEasing)
+    fun <T> effectsShort(): FiniteAnimationSpec<T> = tween(durationMillis = 140, easing = FastOutSlowInEasing)
 
     /** Stagger step between sections that appear together. */
     const val STAGGER_MS = 55L
