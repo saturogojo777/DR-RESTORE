@@ -113,6 +113,53 @@ jobs:
             git push || { sleep 5; git pull --rebase --autostash origin "${GITHUB_REF_NAME}"; git push; } || echo "push failed; log stays in the workflow run"
           fi
 
+      # Publishing is opt-in through a marker file: `dist/RELEASE_TAG` holds the tag to publish.
+      # A separate workflow would be cleaner, but `workflow_dispatch` only fires for workflows that
+      # exist on the default branch, so a new workflow file cannot be triggered from a feature branch.
+      - name: Publish the APK as a GitHub release
+        if: success() && hashFiles('dist/RELEASE_TAG') != ''
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          set -euo pipefail
+          tag=$(tr -d '\r\n' < dist/RELEASE_TAG)
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          bytes=$(stat -c %s "$apk")
+          echo "publishing $tag ($bytes B, sha256 $sha)"
+          if gh release view "$tag" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            echo "release $tag already exists - leaving it as published, bump dist/RELEASE_TAG for a new one"
+            exit 0
+          fi
+          sha256sum "$apk" | cut -d' ' -f1 > "$apk.sha256"
+          {
+            echo "Debug APK of DR-RESTORE, built from \`$GITHUB_SHA\`."
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| version | $(grep -m1 versionName app/build.gradle.kts | sed 's/.*versionName = //; s/\"//g') |"
+            echo "| file | app-debug.apk |"
+            echo "| size | $bytes bytes |"
+            echo "| sha256 | \`$sha\` |"
+            echo "| target | minSdk 26, targetSdk 36 |"
+            echo
+            echo "Install with \`adb install -r app-debug.apk\`, or copy it to the phone and open it"
+            echo "(allow \"install unknown apps\" for the file manager)."
+            echo
+            echo "**Debug-signed** - a sideload build, not a Play-ready one. Grant *All files access* in the"
+            echo "app before scanning; without it the pipelines see almost nothing and say so."
+            echo
+            echo "What the numbers mean, and what is still unproven (emulator vs. real device, the API 26-28"
+            echo "paths), is in PHASE7_NOTES.md and the earlier phase notes."
+          } > release-notes.md
+          gh release create "$tag" "$apk" "$apk.sha256" \
+            --repo "$GITHUB_REPOSITORY" \
+            --target "$GITHUB_SHA" \
+            --title "DR-RESTORE $tag (debug APK)" \
+            --notes-file release-notes.md
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json url,assets \
+            --jq '"release: \(.url)", (.assets[] | "asset: \(.name) \(.size) B -> \(.url)")'
+
       - name: Upload debug APK
         if: success()
         uses: actions/upload-artifact@v4
