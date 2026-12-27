@@ -1,33 +1,51 @@
 package com.drrestore.app.ui.recovery
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.Card
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
-import com.drrestore.app.domain.messages.MessagePlatform
-import com.drrestore.app.domain.messages.MessageThread
-import com.drrestore.app.domain.messages.MessageThreads
-import com.drrestore.app.domain.messages.RecoveredMessage
+import com.drrestore.app.domain.model.MessagePlatform
+import com.drrestore.app.domain.model.MessageThread
+import com.drrestore.app.domain.model.RecoveredMessage
+import com.drrestore.app.domain.repository.MessageThreads
+import com.drrestore.app.ui.components.MonoText
+import com.drrestore.app.ui.components.PillTone
+import com.drrestore.app.ui.components.StatusPill
 import com.drrestore.app.ui.format.MessageTime
+import com.drrestore.app.ui.theme.DrMotion
+import com.drrestore.app.ui.theme.drPalette
 
 /**
- * Recovered messages, grouped into the conversations they came from.
+ * Chats first, messages second.
  *
- * The browser is stateless on purpose: [expanded] and [onToggle] come from the screen, so the same
- * composable is used by the device test and nothing inside it decides what a user is allowed to see.
- * A thread is collapsed until tapped, because 40 recovered rows dumped as a flat list is unreadable
- * and hides the fact that they belong to 20 different chats.
+ * The interesting fact about a recovered row is not the text — the raw text is elsewhere too — it is
+ * that forty rows belong to twenty chats. So the browser opens with one row per chat and reveals the
+ * individual messages only when asked, which is also what makes a 40-row recovery readable on a
+ * phone. The platform group labels and the "… N more in this chat" cap are unchanged from Phase 2.
  */
 @Composable
 internal fun MessageBrowser(
@@ -36,25 +54,43 @@ internal fun MessageBrowser(
     onToggle: (String) -> Unit,
     rowsPerThread: Int = MAX_THREAD_ROWS,
 ) {
-    var currentPlatform: MessagePlatform? = null
-    for (thread in threads) {
-        if (thread.platform != currentPlatform) {
-            currentPlatform = thread.platform
-            Text(
-                thread.platform.label(),
-                style = MaterialTheme.typography.titleSmall,
-                modifier = Modifier.padding(top = 6.dp),
-            )
-        }
-        val isOpen = thread.key in expanded
-        ThreadHeader(thread, isOpen) { onToggle(thread.key) }
-        if (isOpen) {
-            thread.messages.take(rowsPerThread).forEach { message -> MessageRow(message) }
-            if (thread.count > rowsPerThread) {
-                Text(
-                    "… ${thread.count - rowsPerThread} more in this chat",
-                    style = MaterialTheme.typography.bodySmall,
-                )
+    Column(
+        modifier = Modifier.fillMaxWidth(),
+        verticalArrangement = Arrangement.spacedBy(6.dp),
+    ) {
+        var currentPlatform: MessagePlatform? = null
+        for (thread in threads) {
+            if (thread.platform != currentPlatform) {
+                currentPlatform = thread.platform
+                Box(modifier = Modifier.padding(top = 8.dp, bottom = 2.dp)) {
+                    StatusPill(
+                        text = thread.platform.label(),
+                        tone = PillTone.NEUTRAL,
+                    )
+                }
+            }
+            val isOpen = thread.key in expanded
+            ThreadHeader(thread, isOpen) { onToggle(thread.key) }
+            AnimatedVisibility(
+                visible = isOpen,
+                enter = expandVertically(DrMotion.spatial()) + fadeIn(DrMotion.effectsShort()),
+                exit = shrinkVertically(DrMotion.spatial()) + fadeOut(DrMotion.effectsShort()),
+            ) {
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(start = 14.dp, top = 2.dp),
+                    verticalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    thread.messages.take(rowsPerThread).forEach { message -> MessageRow(message) }
+                    if (thread.count > rowsPerThread) {
+                        Text(
+                            "… ${thread.count - rowsPerThread} more in this chat",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = drPalette.muted,
+                        )
+                    }
+                }
             }
         }
     }
@@ -62,15 +98,45 @@ internal fun MessageBrowser(
 
 @Composable
 private fun ThreadHeader(thread: MessageThread, expanded: Boolean, onClick: () -> Unit) {
-    Card(modifier = Modifier.fillMaxWidth().clickable(onClick = onClick)) {
+    val palette = drPalette
+    val chevron by animateFloatAsState(
+        targetValue = if (expanded) 90f else 0f,
+        animationSpec = DrMotion.spatialFast(),
+        label = "chevron",
+    )
+    Surface(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick),
+        shape = MaterialTheme.shapes.medium,
+        color = palette.inset,
+        border = BorderStroke(1.dp, palette.hairline),
+    ) {
         Row(
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 9.dp),
             verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Text(if (expanded) "▾" else "▸", style = MaterialTheme.typography.bodyMedium)
+            Box(
+                modifier = Modifier
+                    .size(34.dp)
+                    .clip(CircleShape)
+                    .background(palette.mint),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    text = thread.conversation.trimStart('+').take(1).uppercase()
+                        .ifBlank { "#" },
+                    style = MaterialTheme.typography.titleSmall,
+                    color = palette.onMint,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
             Column(modifier = Modifier.weight(1f)) {
-                Text(thread.conversation, style = MaterialTheme.typography.bodyMedium)
+                MonoText(
+                    text = thread.conversation,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
                 Text(
                     buildString {
                         append(messageCount(thread.count))
@@ -80,22 +146,38 @@ private fun ThreadHeader(thread: MessageThread, expanded: Boolean, onClick: () -
                         }
                     },
                     style = MaterialTheme.typography.bodySmall,
+                    color = palette.muted,
                 )
             }
+            Text(
+                text = "▸",
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.muted,
+                modifier = Modifier.graphicsLayer { rotationZ = chevron },
+            )
         }
     }
 }
 
 @Composable
 internal fun MessageRow(message: RecoveredMessage) {
-    Column(modifier = Modifier.padding(start = 24.dp, top = 2.dp, bottom = 2.dp)) {
-        Text(message.body, style = MaterialTheme.typography.bodyMedium)
-        Text(
-            "${MessageTime.format(message.timestampMs)} · ${message.table} [${message.source.label()}]",
-            style = MaterialTheme.typography.bodySmall,
-            fontFamily = FontFamily.Monospace,
-        )
-        HorizontalDivider()
+    val palette = drPalette
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.medium,
+        color = palette.surface,
+        border = BorderStroke(1.dp, palette.hairline),
+    ) {
+        Column(
+            modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+            verticalArrangement = Arrangement.spacedBy(3.dp),
+        ) {
+            Text(message.body, style = MaterialTheme.typography.bodyMedium)
+            MonoText(
+                text = "${MessageTime.format(message.timestampMs)} · ${message.table} " +
+                    "[${message.source.label()}]",
+            )
+        }
     }
 }
 

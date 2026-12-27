@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Window background matches the Compose canvas, so the first frame is not a white flash. -->
+    <color name="dr_canvas">#F7F5F2</color>
+</resources>

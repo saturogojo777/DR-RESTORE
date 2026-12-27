@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Same window colours in dark: the canvas is the same token the Compose theme reads. -->
+    <style name="Theme.DRRestore" parent="android:Theme.Material.NoActionBar">
+        <item name="android:windowBackground">@color/dr_canvas</item>
+        <item name="android:statusBarColor">@color/dr_canvas</item>
+        <item name="android:navigationBarColor">@color/dr_canvas</item>
+        <item name="android:windowLightStatusBar">false</item>
+    </style>
+</resources>

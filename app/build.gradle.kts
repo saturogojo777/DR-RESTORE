@@ -12,8 +12,8 @@ android {
         applicationId = "com.drrestore.app"
         minSdk = 26
         targetSdk = 36
-        versionCode = 1
-        versionName = "0.8.0-phase7"
+        versionCode = 2
+        versionName = "0.9.0-phase8"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
@@ -34,6 +34,8 @@ android {
 
     buildFeatures {
         compose = true
+        // the shell prints its own build tag, so BuildConfig.VERSION_NAME must exist
+        buildConfig = true
     }
 
     testOptions {
