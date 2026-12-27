@@ -294,6 +294,7 @@ class RecoverScanInstrumentedTest {
         // the redesign puts the four counted numbers on top of the report
         composeRule.onNodeWithText("files still on disk").performScrollTo().assertIsDisplayed()
         composeRule.onNodeWithText("images carved").performScrollTo().assertIsDisplayed()
+        captureScreen(composeRule, "ui-stats")
         composeRule.onAllNodesWithText("carved JPEG", substring = true).onFirst()
             .performScrollTo().assertIsDisplayed()
         composeRule.onAllNodesWithText(seed.jpegSha256.take(12), substring = true).onFirst()

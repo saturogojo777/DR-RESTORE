@@ -146,7 +146,7 @@ jobs:
           echo "---- phase3 recover report bytes: $(wc -c < /tmp/recover-phase3.txt 2>/dev/null) ----" | tee -a "$LOG"
           echo "== run D: the shell (wordmark, tabs, both pages) + screenshots ==" | tee -a "$LOG"
           capture com.drrestore.app.ShellUiTest shell
-          for shot in ui-probe ui-recover ui-report ui-export; do
+          for shot in ui-probe ui-recover ui-stats ui-report ui-export; do
             adb exec-out run-as com.drrestore.app cat "files/$shot.png" > "/tmp/$shot.png" 2>/dev/null || true
             echo "---- $shot.png bytes: $(wc -c < "/tmp/$shot.png" 2>/dev/null) ----" | tee -a "$LOG"
           done
@@ -230,7 +230,7 @@ jobs:
           git config user.name "ci-bot"
           git config user.email "ci@users.noreply.github.com"
           mkdir -p docs/ui
-          for shot in ui-probe ui-recover ui-report ui-export; do
+          for shot in ui-probe ui-recover ui-stats ui-report ui-export; do
             if [ -s "/tmp/$shot.png" ] && [ "$(wc -c < "/tmp/$shot.png")" -gt 2000 ]; then
               cp "/tmp/$shot.png" "docs/ui/$shot.png"
               echo "kept docs/ui/$shot.png ($(wc -c < "/tmp/$shot.png") B)" | tee -a "$LOG"
