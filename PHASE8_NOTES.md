@@ -71,8 +71,10 @@ selected tab; content crossfades (240 ms, or a snap under reduced motion). This 
 not in the product.
 
 ### Recover (`ui/recovery/RecoveryScreen.kt`, `MessageBrowser.kt`)
-1. **Access strip** — the `AccessSnapshot.summary()` string, unedited, as a mint/amber pill with a ✓/!
-   glyph, plus the settings and refresh buttons.
+1. **Access banner** — a short verdict ("All-files access granted" / "All-files granted, media
+   missing" / "All-files access missing") in a mint/amber banner, with the unedited
+   `AccessSnapshot.summary()` printed underneath in monospace, a ✓/! glyph, and the settings and
+   refresh buttons.
 2. **Scan hero** — gradient card, progress ring (spins while scanning, otherwise shows the file count),
    "Scan again"/"Run scan", the duration in ms, and "read-only · nothing moved".
 3. **2×2 stat tiles** — files still on disk, images carved, message rows, freed db rows. Each number
@@ -123,10 +125,16 @@ content is simply there.
 
 | What | Where | Result |
 |---|---|---|
-| Unit tests | build run [__BUILD_RUN__](__BUILD_URL__) | **109 tests, 0 failed** |
-| APK + androidTest APK | same run | `assembleDebug`, `assembleDebugAndroidTest` green |
-| Device tests | emulator run [__EMU_RUN__](__EMU_URL__) | **__EMU_TESTS__** |
-| Released APK | [`v0.9.0-phase8`](https://github.com/saturogojo777/DR-RESTORE/releases/tag/v0.9.0-phase8) | `app-debug.apk` 10,698,853 B · sha256 `55b57e9da31d7d7f21c58401e5897c11559562cadc3090becc8136a105745295` |
+| Unit tests | build run [52060214675](https://github.com/saturogojo777/DR-RESTORE/actions/runs/52060214675) on `3e57cb0` | **109 tests, 0 failed** |
+| APK + androidTest APK | same run | `assembleDebug` and `assembleDebugAndroidTest` green, release published |
+| Device tests | emulator run [52060219911](https://github.com/saturogojo777/DR-RESTORE/actions/runs/52060219911) on `3e57cb0` | **10 tests, 0 failed** (1 + 1 + 7 + 1 across the four classes) |
+| Released APK | [`v0.9.0-phase8-ui`](https://github.com/saturogojo777/DR-RESTORE/releases/tag/v0.9.0-phase8-ui) | `app-debug.apk` 10,698,853 B · sha256 `ff01eb6003d7e364405557de67b2d83545ab173d16848095590860feb0fa11df` |
+
+The numbers the screenshots below show are the measured ones: `files still on disk: 7`,
+`images carved: 1`, `message rows: 40`, `freed db rows: 82`, `Images (1)` from
+`7 file(s) carved, 112594 B read`, `Messages (40) · WhatsApp 4 chats`, and
+`saved: Text report: 5029 B → Download/DR-Restore/dr-restore-….txt`. Those fixtures are the ones
+Phase 3 pinned, so a redesign that changed a number would have been visible immediately.
 
 New on-device test: `ShellUiTest` asserts the wordmark, the build tag it prints, both tab labels, the
 probe hero, and that switching to Recover really renders the Recover screen ("All-files settings" +
@@ -141,12 +149,31 @@ pulled out of the sandbox by the emulator job and committed so the redesign is v
 
 | File | State |
 |---|---|
-| [`docs/ui/ui-probe.png`](docs/ui/ui-probe.png) | shell + Probe tab, access rows, empty report card |
-| [`docs/ui/ui-recover.png`](docs/ui/ui-recover.png) | shell + Recover tab on a install with no scan yet |
-| [`docs/ui/ui-report.png`](docs/ui/ui-report.png) | a real scan: hero, stat tiles, image grid, chat rows |
-| [`docs/ui/ui-export.png`](docs/ui/ui-export.png) | the export panel after a real `Text report` export |
+| [`docs/ui/ui-probe.png`](docs/ui/ui-probe.png) | shell + Probe tab: wordmark, build tag, device tag, access rows, "What this phone allows" |
+| [`docs/ui/ui-recover.png`](docs/ui/ui-recover.png) | shell + Recover tab before any scan: access banner, hero, empty state |
+| [`docs/ui/ui-stats.png`](docs/ui/ui-stats.png) | a real scan: hero, 2×2 stat tiles (7 / 1 / 40 / 82), summary, image tile with evidence chip and hash |
+| [`docs/ui/ui-report.png`](docs/ui/ui-report.png) | the same scan further down: chat rows, `Files (7)` grouped by evidence |
+| [`docs/ui/ui-export.png`](docs/ui/ui-export.png) | the export card after a real `Text report` export, with the copy card above it |
 
-## 6. What this phase does not prove
+## 6. What the first screenshots caught
+
+The screenshots were not a formality. The first device pass compiled, kept all 109 unit tests green
+and passed every behaviour assertion — and still showed three layout defects, because the tests check
+text and behaviour, not geometry:
+
+1. the access sentence was drawn inside a `CircleShape` pill, so a four-line summary had its first and
+   last characters clipped ("`sdk=34`" lost its `s`). Fixed by replacing it with a `StatusBanner`
+   (verdict + monospace snapshot in a rounded rectangle) and by making `StatusPill` fall back to a
+   rounded rectangle for labels longer than 22 characters;
+2. the export format chips were centred at different heights once `CSV (messages)` wrapped onto a
+   second line. The row now measures at `IntrinsicSize.Min` and each chip fills it;
+3. the empty state repeated the hero's heading ("Nothing scanned yet"), and the probe's access
+   snapshot read as body copy rather than as an identifier. The card now says "What a scan reads", and
+   the snapshot is monospace.
+
+All three are in commit `66ae73a`, and the screenshots below are from the run after that fix.
+
+## 7. What this phase does not prove
 
 - **No pixel-parity with the mockups.** The screenshots are the shipped layout on API 34; there is no
   golden-image test, so "looks like the concept" is a review judgement, not a measurement.
