@@ -377,17 +377,29 @@ private fun ImageTile(image: CarvedImageRef, accent: Color, modifier: Modifier =
                     .aspectRatio(1.25f)
                     .background(
                         Brush.linearGradient(
-                            listOf(accent.copy(alpha = 0.22f), palette.inset),
+                            listOf(accent.copy(alpha = 0.26f), palette.inset),
                         ),
                     )
                     .padding(8.dp),
-                contentAlignment = Alignment.BottomStart,
+                contentAlignment = Alignment.Center,
             ) {
-                Text(
-                    "${image.width ?: "?"}×${image.height ?: "?"}",
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.muted,
-                )
+                Column(
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    Text(
+                        "${image.width ?: "?"}×${image.height ?: "?"}",
+                        style = MaterialTheme.typography.titleMedium,
+                        color = palette.muted,
+                    )
+                    // The carver reports where the bytes are; it never kept them, so there is no
+                    // thumbnail to show and the tile says so instead of drawing a fake one.
+                    Text(
+                        "no preview · bytes not kept",
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.muted,
+                    )
+                }
             }
             Column(
                 modifier = Modifier.padding(start = 10.dp, end = 10.dp, bottom = 10.dp),
