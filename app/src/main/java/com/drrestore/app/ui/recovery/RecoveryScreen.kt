@@ -13,6 +13,8 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -57,7 +59,7 @@ import com.drrestore.app.ui.components.SectionCard
 import com.drrestore.app.ui.components.SectionTitle
 import com.drrestore.app.ui.components.StaggeredEntrance
 import com.drrestore.app.ui.components.StatTile
-import com.drrestore.app.ui.components.StatusPill
+import com.drrestore.app.ui.components.StatusBanner
 import com.drrestore.app.ui.format.MessageTime
 import com.drrestore.app.ui.theme.drPalette
 
@@ -118,7 +120,7 @@ fun RecoveryScreen(
             if (report == null) {
                 StaggeredEntrance(step()) {
                     EmptyStateCard(
-                        title = "No scan yet",
+                        title = "What a scan reads",
                         hint = "Run a scan to see what is still readable in this phone's own storage: " +
                             "trashed files, carved images, and message rows that are no longer in a live " +
                             "table. Nothing is written or moved — the scan only reads bytes.",
@@ -168,17 +170,20 @@ private fun AccessStrip(
     onOpenAllFilesSettings: () -> Unit,
 ) {
     val summary = state.access.summary()
-    val tone = when {
-        state.access.isAllFilesAccess && state.access.readImagesGranted -> PillTone.MINT
-        state.access.isAllFilesAccess -> PillTone.AMBER
-        else -> PillTone.AMBER
+    val allFiles = state.access.isAllFilesAccess
+    val media = state.access.readImagesGranted
+    val granted = allFiles && media
+    val label = when {
+        granted -> "All-files access granted"
+        allFiles -> "All-files granted, media missing"
+        else -> "All-files access missing"
     }
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        StatusPill(
-            text = summary,
-            tone = tone,
-            trailingGlyph = if (tone == PillTone.MINT) "✓" else "!",
-            modifier = Modifier.fillMaxWidth(),
+        StatusBanner(
+            label = label,
+            detail = summary,
+            tone = if (granted) PillTone.MINT else PillTone.AMBER,
+            trailingGlyph = if (granted) "✓" else "!",
         )
         Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             QuietButton(
@@ -619,13 +624,18 @@ private fun ExportCard(
             style = MaterialTheme.typography.bodySmall,
             color = palette.muted,
         )
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        Row(
+            modifier = Modifier.height(IntrinsicSize.Min),
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             for (format in ExportFormat.values()) {
                 FormatChip(
                     label = format.label,
                     selected = state.exporting == format,
                     enabled = state.exporting == null,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight(),
                     onClick = { onExport(format) },
                 )
             }
@@ -694,7 +704,9 @@ private fun FormatChip(
         border = BorderStroke(1.dp, if (selected) palette.amber else palette.hairline),
     ) {
         Box(
-            modifier = Modifier.padding(horizontal = 10.dp, vertical = 12.dp),
+            modifier = Modifier
+                .fillMaxHeight()
+                .padding(horizontal = 10.dp, vertical = 12.dp),
             contentAlignment = Alignment.Center,
         ) {
             Text(

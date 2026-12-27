@@ -204,7 +204,8 @@ private fun AccessCard(
     onRequestMediaPermissions: () -> Unit,
 ) {
     val palette = drPalette
-    SectionCard(title = "Access", subtitle = access?.summary() ?: "checking…") {
+    SectionCard(title = "Access") {
+        MonoText(text = access?.summary() ?: "checking…", maxLines = 5)
         AccessRow(
             label = "MANAGE_EXTERNAL_STORAGE",
             granted = access?.isAllFilesAccess == true,

@@ -19,6 +19,7 @@ out of scope for now (decided before Phase 1).
 | 5 | Export the report out of the app: text, JSON and CSV written to `Download/DR-Restore`, with the destination and byte count shown on screen | done — [`PHASE5_NOTES.md`](PHASE5_NOTES.md) |
 | 6 | Share the exported file itself (`ACTION_SEND` + read grant) so it can leave the phone without a file manager | done — [`PHASE6_NOTES.md`](PHASE6_NOTES.md) |
 | 7 | Scan a database copy the user supplies (picker or share-in): copied into the app, scanned by the same engine, labelled as a copy | done — [`PHASE7_NOTES.md`](PHASE7_NOTES.md) |
+| 8 | Interface: one design system (warm paper / charcoal, one indigo primary, mint-amber-lime status), spring motion with a reduced-motion path, redesigned Recover and Probe screens, shell that prints its own build tag | done — [`PHASE8_NOTES.md`](PHASE8_NOTES.md) |
 
 ## Build
 
@@ -138,6 +139,35 @@ Measured: 20 new tests (7 naming, 6 copy, 7 ground-truth import), 109 unit tests
 tests / 0 failed including the real `content://` import, a refusal, and the share-in filters resolving to
 `com.drrestore.app`. Limits — including the one link no test covers — are in
 [`PHASE7_NOTES.md`](PHASE7_NOTES.md).
+
+## What Phase 8 adds
+
+No new recovery capability — the engines and their 109 unit tests are untouched. The screens were
+rebuilt around one design system, chosen from three AI-generated concepts that the user picked
+(`design/`), and reconciled into a single token set: warm paper in light, charcoal in dark, one indigo
+primary, and a mint/amber/lime trio that is the only colour allowed to mean something.
+
+- **Shell** (`ui/shell/AppShell.kt`): wordmark, gradient app tile, the build tag read from
+  `BuildConfig.VERSION_NAME`, the device tag, and one segmented Probe/Recover control instead of a
+  `TabRow` labelled with phase numbers. Content crossfades in 240 ms.
+- **Recover** (`ui/recovery/`): access pill, gradient scan hero with a progress ring, a 2×2 grid of
+  counted numbers (files, carved images, message rows, freed db rows), a two-column image grid where
+  every tile is a drawn placeholder with its evidence chip, byte count, offset and SHA-256 prefix, chat
+  rows with avatars and monospace jids, and inset import/export panels that keep the Phase 5–7 sentences
+  about plain-text personal data and where the file went.
+- **Probe** (`ui/probe/`): a "What this phone allows" hero with verdict pills and a settled-checks ring,
+  one row per grant, answer cards, and the raw report as selectable plain text.
+- **Motion** (`ui/theme/Motion.kt`): Material 3 Expressive physics — spatial springs (damping 0.8) may
+  overshoot, effect springs (220 ms) never bounce — a 55 ms section stagger, and
+  `rememberReduceMotion()`, which collapses every spring to a snap when the system animator scale is 0.
+- **Type and space**: a display/title/body/label scale, monospace for every identifier (hashes, jids,
+  epochs, `page_size`), 22 dp cards and a 30 dp hero.
+
+Measured: build run [52054893166](https://github.com/saturogojo777/DR-RESTORE/actions/runs/52054893166)
+— 109 unit tests / 0 failed, debug and androidTest APKs built, APK published as
+[`v0.9.0-phase8`](https://github.com/saturogojo777/DR-RESTORE/releases/tag/v0.9.0-phase8). Device
+evidence, screenshots taken on the emulator and the list of things this phase does **not** prove are in
+[`PHASE8_NOTES.md`](PHASE8_NOTES.md).
 
 ## What the Phase 1 app does
 

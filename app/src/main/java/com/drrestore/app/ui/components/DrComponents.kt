@@ -165,6 +165,19 @@ fun HeroCard(
     }
 }
 
+/** Tone → (background, ink). One table, so a new pill can never invent a shade. */
+@Composable
+internal fun toneColors(tone: PillTone): Pair<Color, Color> {
+    val palette = drPalette
+    return when (tone) {
+        PillTone.MINT -> palette.mint to palette.onMint
+        PillTone.AMBER -> palette.amber to palette.onAmber
+        PillTone.LIME -> palette.lime to palette.onLime
+        PillTone.DANGER -> palette.danger.copy(alpha = 0.14f) to palette.danger
+        PillTone.NEUTRAL -> palette.inset to palette.muted
+    }
+}
+
 @Composable
 fun StatusPill(
     text: String,
@@ -172,17 +185,12 @@ fun StatusPill(
     modifier: Modifier = Modifier,
     trailingGlyph: String? = null,
 ) {
-    val palette = drPalette
-    val (background, ink) = when (tone) {
-        PillTone.MINT -> palette.mint to palette.onMint
-        PillTone.AMBER -> palette.amber to palette.onAmber
-        PillTone.LIME -> palette.lime to palette.onLime
-        PillTone.DANGER -> palette.danger.copy(alpha = 0.14f) to palette.danger
-        PillTone.NEUTRAL -> palette.inset to palette.muted
-    }
+    val (background, ink) = toneColors(tone)
+    // A circle clips the corners of a wrapped sentence, so a long label gets a rounded rectangle.
+    val shape = if (text.length > 22) MaterialTheme.shapes.small else CircleShape
     Row(
         modifier = modifier
-            .clip(CircleShape)
+            .clip(shape)
             .background(background)
             .padding(horizontal = 12.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -197,6 +205,53 @@ fun StatusPill(
         )
         trailingGlyph?.let {
             Text(it, style = MaterialTheme.typography.titleSmall, color = ink)
+        }
+    }
+}
+
+/**
+ * A fact that needs more than a pill: a short verdict, then the raw snapshot underneath in monospace.
+ *
+ * Used for the access strip, where the honest thing to show is the OS's own answer
+ * (`sdk=34, all-files=granted, …`) and not a paraphrase that could drift from it.
+ */
+@Composable
+fun StatusBanner(
+    label: String,
+    detail: String,
+    tone: PillTone,
+    modifier: Modifier = Modifier,
+    trailingGlyph: String? = null,
+) {
+    val (background, ink) = toneColors(tone)
+    Surface(
+        modifier = modifier.fillMaxWidth(),
+        shape = MaterialTheme.shapes.large,
+        color = background,
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 14.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(5.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = ink,
+                    modifier = Modifier.weight(1f),
+                )
+                trailingGlyph?.let { Text(it, style = MaterialTheme.typography.titleMedium, color = ink) }
+            }
+            Text(
+                text = detail,
+                style = MonoStyle.copy(fontSize = 11.5.sp, lineHeight = 16.sp),
+                color = ink.copy(alpha = 0.8f),
+            )
         }
     }
 }
