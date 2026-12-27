@@ -1,0 +1,92 @@
+name: android-release
+
+on:
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: "Release tag, e.g. v0.8.0-phase7"
+        required: true
+        default: "v0.8.0-phase7"
+      title:
+        description: "Release title"
+        required: true
+        default: "DR-RESTORE 0.8.0-phase7 (debug APK)"
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Make gradlew executable
+        run: chmod +x gradlew
+
+      - name: Assemble debug APK
+        run: ./gradlew --no-daemon assembleDebug
+
+      - name: Hash the APK
+        id: hash
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          sha=$(sha256sum "$apk" | cut -d' ' -f1)
+          bytes=$(stat -c %s "$apk")
+          echo "sha=$sha" >> "$GITHUB_OUTPUT"
+          echo "bytes=$bytes" >> "$GITHUB_OUTPUT"
+
+      - name: Release notes
+        run: |
+          {
+            echo "Debug APK of DR-RESTORE at \`$GITHUB_SHA\`."
+            echo
+            echo "| | |"
+            echo "|---|---|"
+            echo "| version | 0.8.0-phase7 (Phase 7: scan a database copy) |"
+            echo "| file | app-debug.apk |"
+            echo "| size | ${{ steps.hash.outputs.bytes }} bytes |"
+            echo "| sha256 | \`${{ steps.hash.outputs.sha }}\` |"
+            echo "| minSdk / targetSdk | 26 / 36 |"
+            echo
+            echo "Install: \`adb install -r app-debug.apk\`, or copy it to the phone and open it"
+            echo "(allow \"install unknown apps\" for your file manager)."
+            echo
+            echo "Notes:"
+            echo
+            echo "- **Debug-signed**, not a Play-ready build: this is a sideload APK."
+            echo "- Grant *All files access* in the app (or in Settings) before scanning; without it the"
+            echo "  file and database pipelines see almost nothing and say so in the report."
+            echo "- The APK is read-only towards your storage: it writes exports (Download/DR-Restore) and"
+            echo "  imported copies (app-private storage) and nothing else."
+            echo "- What the numbers in the app mean, and what is still unproven (emulator vs. real device,"
+            echo "  API 26-28 paths), is documented in PHASE7_NOTES.md and the earlier phase notes."
+          } > release-notes.md
+          cat release-notes.md
+
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          TAG: ${{ inputs.tag }}
+          TITLE: ${{ inputs.title }}
+        run: |
+          apk=app/build/outputs/apk/debug/app-debug.apk
+          sha256sum "$apk" | cut -d' ' -f1 > "$apk.sha256"
+          if gh release view "$TAG" --repo "$GITHUB_REPOSITORY" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$apk" "$apk.sha256" --clobber --repo "$GITHUB_REPOSITORY"
+          else
+            gh release create "$TAG" "$apk" "$apk.sha256" \
+              --repo "$GITHUB_REPOSITORY" \
+              --title "$TITLE" \
+              --notes-file release-notes.md
+          fi
+          gh release view "$TAG" --repo "$GITHUB_REPOSITORY" --json url,assets \
+            --jq '"release: \(.url)", (.assets[] | "asset: \(.name) \(.size) B → \(.url)")'
