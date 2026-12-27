@@ -1,16 +1,16 @@
 # CI build proof (success)
 
-- commit: `0a0cf040e3b8830c4e1a18ef65e116c1ba519ceb`
-- run: https://github.com/saturogojo777/DR-RESTORE/actions/runs/52054893166
+- commit: `c4d2b7fa4638c8146959fa510ae3a89a88268b0c`
+- run: https://github.com/saturogojo777/DR-RESTORE/actions/runs/52056475725
 - runner: Linux, JDK 17 (temurin)
 
 ```
 > Task :app:assembleDebug
-BUILD SUCCESSFUL in 2m 11s
+BUILD SUCCESSFUL in 1m 48s
 > Task :app:assembleDebugAndroidTest
-BUILD SUCCESSFUL in 29s
+BUILD SUCCESSFUL in 26s
 > Task :app:testDebugUnitTest
-BUILD SUCCESSFUL in 21s
+BUILD SUCCESSFUL in 17s
 
 com.drrestore.app.ProbeVerdictEvaluatorTest: 9 tests, 0 failed
 com.drrestore.app.data.carve.ImageCarverTest: 7 tests, 0 failed
@@ -31,7 +31,7 @@ com.drrestore.app.ui.format.MessageTimeTest: 5 tests, 0 failed
 unit tests total: 109, failed: 0
 
 total 10456
--rw-r--r-- 1 runner runner 10698853 Dec 27 04:12 app-debug.apk
--rw-r--r-- 1 runner runner      408 Dec 27 04:12 output-metadata.json
-55b57e9da31d7d7f21c58401e5897c11559562cadc3090becc8136a105745295  app/build/outputs/apk/debug/app-debug.apk
+-rw-r--r-- 1 runner runner 10698853 Dec 27 04:26 app-debug.apk
+-rw-r--r-- 1 runner runner      408 Dec 27 04:26 output-metadata.json
+c56f57fcc7cd91b351a1f66b08c687bbd0504c4a30572c1370e048eae6f6d8ec  app/build/outputs/apk/debug/app-debug.apk
 ```
